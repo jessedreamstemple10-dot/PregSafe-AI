@@ -249,6 +249,72 @@ is its **flow**: every destination feels like one continuous product.
 
 ---
 
+## v9 — Verified professionals, provider notification & two-way messaging (refined before execution)
+
+**Goal:** PregSafe does not stop at “ask a clinician” — it helps the mother
+*reach* one, and lets that conversation continue two-way.
+
+1. **Find care (verified-professional directory, demo profiles).** ~8 demo
+   professionals (obstetrician, nurse-midwife, pharmacist, family physician,
+   community nurse) with role, facility, location, specialties, languages,
+   availability and demo contact. Badges read “Demo-verified profile” —
+   production must verify registration (e.g. MDCN/nursing/pharmacy councils);
+   no real registration numbers are invented. Filters: **need** (general ANC,
+   medication question, hypertension, diabetes, high-risk pregnancy,
+   vaccination) · preferred **language** (English/Yoruba/Igbo/Hausa/Pidgin) ·
+   location text. Transparent match score with reasons shown (“Matches:
+   medication counselling · Speaks Yoruba · Available Mon–Fri”) — never a
+   black-box ranking.
+2. **Notify the provider.** Patient picks a professional → prefilled message
+   (name, weeks, concern, callback number) → **WhatsApp (`wa.me`)** and
+   **SMS (`sms:`)** deep links, saved to a local notification log. Backend:
+   `POST /notify` queues via Twilio when configured, else demo-mode response.
+3. **Two-way messaging (honest demo + real architecture).** Demo: conversation
+   thread with clearly-labelled *simulated* provider replies. Production:
+   WhatsApp Business Platform / Twilio inbound webhooks →
+   `POST /webhooks/inbound` (signature verification required in production;
+   demo stub) → `GET /conversations/{phone}`. Opt-in/consent and privacy
+   notices mandatory before any real patient messaging.
+4. **Accessibility.** Emergency banner first (bleeding, severe headache,
+   fitting, reduced fetal movement → emergency care now, do not wait for a
+   reply); plain language, big targets, language options, “Directions”
+   (Google Maps query) per facility, works on low-end phones/localStorage.
+5. **Audiences:** patients get “Find care” in three taps; professionals get
+   the inbound thread + patient context (weeks, concern, callback) in the
+   HCP views. Safety banners/disclaimers unchanged everywhere.
+
+---
+
+## v10 — Changeable neural voice for the AI assistant (refined before execution)
+
+**Goal:** a pregnant woman should not *have* to type to be attended to. The
+PregSafe Assistant gains a **voice interface with a selectable neural voice**,
+whose **first/default selection is a deep, natural male neural voice**.
+
+1. **Voice selection (both frontends), persisted:**
+   - Streamlit: edge-tts neural catalogue, deep-first ordering —
+     Ryan (British, deep, default) · Christopher (US deep documentary) ·
+     Guy (US natural) · Sonia (British natural female) · Aria (US female).
+   - Static web: browser `speechSynthesis` voices sorted deep-neural-first
+     (Ryan/Guy/Christopher/David “online/natural” voices preferred), stored in
+     `localStorage`; graceful fallback if a device has only system voices.
+2. **Speak → assistant:** microphone button in the assistant (and a mic for
+   the medicine-name field on the static form). Browser Web Speech in static;
+   Streamlit `audio_input` + transcription (Google Web Speech via
+   SpeechRecognition, language choice incl. en-NG) with clear fallback text.
+   Transcripts land in the same chat/check flow as typed text.
+3. **Assistant → speak:** spoken replies (toggleable, default on after the
+   user’s first interaction; browsers block unsolicited autoplay). Strip
+   markup before speaking; keep disclaimers in text form always.
+4. **Accessibility rules:** everything voice can do, typing can still do;
+   mic failures explain themselves in one line (“voice not supported here — "
+   type instead”); no audio is recorded server-side beyond the transcription
+   request the user initiated; voice choice never changes medical content.
+5. **Verification:** TTS generation tested per voice; STT path tested where
+   the runtime allows; compile + local-serve checks before push.
+
+---
+
 ## v4 — Two frontends, landing page, QR codes & URLs (refined before execution)
 
 **Goal:** presenters can show PregSafe AI two ways, and any audience member can

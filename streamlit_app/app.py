@@ -5,6 +5,7 @@ Docs: ../docs/DEPLOYMENT.md  |  Safety: educational demo only, NOT medical advic
 Historical FDA letters A/B/C/D/X were removed in 2015 (PLLR narrative labelling).
 """
 
+import io
 import json
 import os
 import re
@@ -17,6 +18,7 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config as cfg  # noqa: E402
 import model as ml_model  # noqa: E402
+import professionals as care  # noqa: E402
 import rules  # noqa: E402
 
 st.set_page_config(page_title="PregSafe AI — Demo", page_icon="🤰", layout="wide")
@@ -51,6 +53,7 @@ st.markdown(
       .ps-eyebrow { color: #9A3B26; font-weight: 800; letter-spacing: .14em; font-size: .78rem; text-transform: uppercase; margin: 0 0 2px; }
       .ps-step { display: inline-block; background: #0F766E; color: #fff; font-weight: 800; font-size: .78rem;
                  border-radius: 999px; padding: 3px 11px; margin-bottom: 6px; letter-spacing: .04em; }
+      .ps-tut-step { animation: psFadeUp .55s ease both; margin: 16px 0; font-size: 1.02rem; line-height: 1.55; }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
       }
@@ -231,38 +234,239 @@ st.sidebar.markdown(DISCLAIMER)
 st.sidebar.link_button("Static prototype frontend", cfg.STATIC_URL)
 st.sidebar.link_button("Landing page", cfg.LANDING_URL)
 
+# ------------------------------------------------- embedded AI assistant --
+NEURAL_VOICES = [
+    ("Deep male · Ryan (British) — default", "en-GB-RyanNeural"),
+    ("Deep male · Christopher (US documentary)", "en-US-ChristopherNeural"),
+    ("Natural male · Guy (US)", "en-US-GuyNeural"),
+    ("Natural female · Sonia (British)", "en-GB-SoniaNeural"),
+    ("Natural female · Aria (US)", "en-US-AriaNeural"),
+]
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def tts_bytes(text, voice_id):
+    """Neural TTS via edge-tts. Returns MP3 bytes or None (text chat still works)."""
+    plain = re.sub(r"[*#`_>•-]", " ", str(text or ""))
+    plain = re.sub(r"\s+", " ", plain).strip()[:900]
+    if not plain:
+        return None
+    try:
+        import asyncio
+
+        import edge_tts
+
+        pitch = "-4Hz" if voice_id in ("en-GB-RyanNeural", "en-US-ChristopherNeural") else "-2Hz"
+
+        async def _gen():
+            out = bytearray()
+            async for chunk in edge_tts.Communicate(plain, voice_id, rate="-8%", pitch=pitch).stream():
+                if chunk["type"] == "audio":
+                    out.extend(chunk["data"])
+            return bytes(out)
+
+        return asyncio.run(_gen()) or None
+    except Exception:
+        return None
+
+
+def transcribe_audio(audio_bytes, language="en-NG"):
+    """Speech-to-text via Google Web Speech (free endpoint). Returns text or None."""
+    try:
+        import speech_recognition as sr
+
+        recognizer = sr.Recognizer()
+        with sr.AudioFile(io.BytesIO(audio_bytes)) as source:
+            audio_data = recognizer.record(source)
+        try:
+            return recognizer.recognize_google(audio_data, language=language)
+        except Exception:
+            return recognizer.recognize_google(audio_data, language="en-US")
+    except Exception:
+        return None
+
+
+def ai_reply(raw):
+    """Rule-based demo assistant: form help, categories, drug checks, herbs/foods, vaccines."""
+    t = " " + norm(raw) + " "
+    m_weeks = re.search(r"(\d{1,2})\s*weeks?", norm(raw))
+    use_weeks = int(m_weeks.group(1)) if m_weeks else weeks
+    if re.search(r"\b(hi|hello|hey)\b", t) and len(norm(raw)) < 24:
+        return "Hello! I'm the PregSafe Assistant. I can explain how to fill the form, what a category means, or check a medicine. Try: *“How do I fill this form?”* or *“Can I take Ibuprofen at 24 weeks?”*"
+    if "how" in t and any(w in t for w in ("fill", "use", "start", "form")):
+        return ("Here is the guided flow, one step at a time:\n\n"
+                "- **Step 1 ⬅ Left panel:** set your pregnancy weeks (or LMP date).\n\n"
+                "- **Step 2 ⬅ Left panel:** tick conditions; add other medicines, herbs and foods — or leave blank.\n\n"
+                "- **Step 3 ⬇ Check tab:** choose/type the medicine (lists are A–Z), add dose if known.\n\n"
+                "- **Step 4 ⬇ Result:** read *What we found → What to do next*.\n\n"
+                "Tip: tap a quick question below to see it work.")
+    cm = re.search(r"category\s*([abcdx])\b", norm(raw)) or re.search(r"what is\s*([abcdx])\s*($|[?.,])", norm(raw))
+    if cm:
+        expl = {
+            "A": "Adequate well-controlled human studies showed no fetal risk (historical). Very few drugs are A.",
+            "B": "Animal studies reassuring; human risk not confirmed (historical). Still confirm dose with a clinician.",
+            "C": "Risk cannot be ruled out — use only if benefit outweighs risk; talk to your doctor/pharmacist first.",
+            "D": "Positive evidence of fetal risk — avoid unless a specialist judges benefit > risk. Never stop a prescribed drug suddenly yourself.",
+            "X": "Contraindicated in pregnancy — do not use. If already taken, contact a clinician urgently.",
+        }
+        L = cm.group(1).upper()
+        return f"**Historical Category {L}:** {expl[L]}\n\n*FDA removed these letters in 2015 (PLLR narrative labelling) — always check the current label.*"
+    if "tdap" in t or " td " in t:
+        return ("**Tdap vs Td:**\n\n"
+                "- **Tdap** (with pertussis): once in *every* pregnancy, ideally early weeks 27–36.\n\n"
+                "- **Td** (tetanus/diphtheria only): catch-up/boosters on a different spacing when earlier doses are incomplete.\n\n"
+                "Open the **ANC & vaccine reminders** tab — your healthcare professional sets each due date.")
+    if any(w in t for w in ("scan", "camera", "barcode")):
+        return "Open the **Scan label** tab: use the camera or upload a photo, or type the code/name manually. A numeric barcode alone can't identify a drug offline — also type the drug name if asked."
+    if any(w in t for w in ("reminder", "vaccin", "whatsapp", "antenatal", " anc ")):
+        return "Reminders are in the **ANC & vaccine reminders** tab: the healthcare professional enters phone, visit dates and vaccine due/given dates (Td and Tdap separately), then PregSafe formats a WhatsApp/SMS message or calendar file."
+    if "find" in t and any(w in t for w in ("doctor", "care", "professional", "pharmacist", "midwife", "nurse", "hospital", "clinic")) or \
+            "recommend" in t or "who should" in t or "see a" in t:
+        if "hypertension" in t or "blood pressure" in t:
+            _need = "hypertension"
+        elif "diabetes" in t or "sugar" in t:
+            _need = "diabetes"
+        elif "vaccin" in t:
+            _need = "vaccines"
+        elif "high-risk" in t or "high risk" in t:
+            _need = "highrisk"
+        elif any(w in t for w in ("medicine", "drug", "interaction", "herb")):
+            _need = "medication"
+        else:
+            _need = "general"
+        _lang = next((L for L in ["Yoruba", "Igbo", "Hausa", "Nigerian Pidgin"] if L.lower() in t), "")
+        _top = care.rank_professionals(_need, _lang, "")[:2]
+        _rec = "\n".join(
+            f"- **{_r['prof']['name']}** — {_r['prof']['role']}, {_r['prof']['city']} ({' · '.join(_r['reasons'])})"
+            for _r in _top)
+        _need_label = next((n["label"] for n in care.NEEDS if n["id"] == _need), _need)
+        return (f"Based on what you described, I recommend (demo-verified profiles):\n\n{_rec}\n\n"
+                f"Open the **Find care** tab ⬆, choose **“{_need_label}”** as your need, then tap "
+                "**Notify this provider** to message them on WhatsApp/SMS — replies appear in the two-way "
+                "conversation panel there.\n\n*Emergency signs (bleeding, severe headache, fits, baby moving "
+                "much less) → emergency care now, don't wait for a reply.*")
+    herb_intent = any(w in t for w in ("herb", "food", "grapefruit", "alcohol", "calcium", "vitamin k", "st john"))
+    cleaned = re.sub(r"\b(can i|take|taking|check|please|is|at|weeks?|week|\d+)\b", " ", norm(raw)).strip()
+    drug, _conf = match_drug(cleaned)
+    if not drug:
+        drug, _conf = match_drug(raw)
+    if drug and not herb_intent:
+        tw = trimester_warnings(drug, use_weeks)
+        out = f"**{drug['name']}** — historical Category **{drug.get('category', '?')}**\n\n"
+        key = category_key(drug)
+        out += rules.ACTIONS.get(key, rules.ACTIONS["unknown"]) + "\n\n"
+        if tw:
+            out += f"**For {rules.trimester_label(use_weeks)}:**\n\n" + "\n".join(f"- {s}" for s in tw) + "\n\n"
+        hf = rules.herb_food_warnings(drug, herbs, foods, current_meds)
+        if hf:
+            out += "**Herb/food cautions:**\n\n" + "\n".join(f"- {s}" for s in hf) + "\n\n"
+        if key in ("C", "D", "X", "special"):
+            out += ("**Recommended:** talk to a **pharmacist or your ANC provider before taking it** — "
+                    "open the **Find care** tab and tap *Notify this provider* on a matching pharmacist/doctor; "
+                    "they can reply on WhatsApp/SMS.\n\n")
+        elif key in ("A", "B"):
+            out += ("**Recommended:** still confirm dose/duration with your pharmacist or ANC provider, "
+                    "especially if this is a new medicine for you.\n\n")
+        out += "*From our checked database. Press Check medication for the full result and confirm with a pharmacist/clinician.*"
+        return out
+    if herb_intent:
+        out = ("Key herb & food cautions:\n\n"
+               "- **St John's wort** — lowers many drug levels; risky with SSRIs.\n\n"
+               "- **Grapefruit × statins** — CYP3A4 levels surge.\n\n"
+               "- **Calcium/iron near levothyroxine** — blocks absorption; separate by hours.\n\n"
+               "- **Vitamin-K foods × warfarin** — keep intake consistent.\n\n"
+               "- **Alcohol × paracetamol/metronidazole/NSAIDs** — liver, flushing and bleeding risks.\n\n"
+               "- **Unsafe herbs in pregnancy** include dong quai, pennyroyal, blue/black cohosh, comfrey.\n\n")
+        if drug:
+            out += f"For **{drug['name']}** specifically, see the Check tab result — and anything you add in the left panel is checked automatically."
+        else:
+            out += "Tell me a medicine name too (e.g. *“warfarin and leafy greens?”*) and I'll check that pairing."
+        return out
+    if any(w in t for w in ("safe", "take", "check")):
+        try:
+            ml = ml_model.predict_ml(cleaned or raw, "", "", "Unknown", "Unknown")
+        except Exception:
+            ml = None
+        if ml and ml.get("decision") == "ACCEPT":
+            return (f"That medicine isn't in our checked database, so this is a **model estimate only**: "
+                    f"Category **{ml['raw_category']}** (confidence {ml['confidence']:.0%}, source: {ml['source']}). "
+                    "Not a safety guarantee — confirm with a pharmacist/clinician before use.")
+        if ml and ml.get("decision") == "CAUTION_REVIEW":
+            return ("That medicine isn't in our checked database and the model **escalated it for safety review** "
+                    f"(raw {ml['raw_category']}, P(D)+P(X)={ml['p_d_plus_x']:.0%}). Please ask a pharmacist/clinician before use — I won't guess it's safe.")
+        return "I couldn't match that medicine. Please type its **generic name** (e.g. *paracetamol*) or a known brand (e.g. *Panadol*, *Coartem*) plus your weeks — e.g. *“Can I take Ibuprofen at 24 weeks?”*"
+    return ("I can help with:\n\n"
+            "- **How to fill the form** (step-by-step)\n\n"
+            "- **Checking a medicine** — *“Can I take sertraline at 12 weeks?”*\n\n"
+            "- **What A/B/C/D/X means**\n\n"
+            "- **Herb & food interactions**\n\n"
+            "- **Td vs Tdap** and ANC reminders\n\n"
+            "What would you like to do first?")
+
+
 # -------------------------------------------------------------------- tabs --
-tab_check, tab_scan, tab_rem, tab_hcp, tab_about = st.tabs(
-    ["Check a medication", "Scan label", "ANC & vaccine reminders",
+tab_check, tab_ai, tab_care, tab_scan, tab_rem, tab_hcp, tab_about = st.tabs(
+    ["Check a medication", "AI Assistant", "Find care", "Scan label", "ANC & vaccine reminders",
      "For healthcare professionals", "About / PLLR score"])
 
 with tab_check:
     st.header("Check a medication")
     st.caption("Historical categories are for education. Unknown drug ⇒ 'Cannot assess', never guessed safe.")
     with st.container(border=True):
-        st.markdown('<span class="ps-step">HOW TO USE · 30 SECONDS</span>', unsafe_allow_html=True)
-        st.markdown(
-            "**1.** In the left panel, set your weeks of pregnancy (Step 1) and add any other "
-            "medicines, herbs or foods (Step 2). &nbsp; **2.** Below, choose or type the medicine "
-            "you want to check. &nbsp; **3.** Press **Check medication** and read *What we found → "
-            "What to do next*.\n\n"
-            "**Try this example:** choose **Ibuprofen**, set weeks to **24**, add current medicine "
-            "**lisinopril** — PregSafe will explain the late-pregnancy and interaction cautions.")
+        st.markdown('<span class="ps-step">HOW TO USE · 30-SECOND TUTORIAL</span>', unsafe_allow_html=True)
+        _tut_steps = [
+            "<strong>Step 1 — Your pregnancy ⬅</strong><br>In the <strong>left panel</strong>, drag the <strong>Gestational age</strong> slider "
+            "(or pick your LMP date). Your trimester appears just below the slider.",
+            "<strong>Step 2 — About you ⬅</strong><br>Still in the <strong>left panel</strong>: tick any medical conditions, then type "
+            "your <strong>other medicines, herbs and foods</strong> — examples are written under each box. "
+            "Leave blank anything that does not apply.",
+            "<strong>Step 3 — The medicine ⬇</strong><br>Below, <strong>choose a drug (lists are A–Z)</strong> or type its generic/brand "
+            "name, add the dose if you know it, then press <strong>Check medication</strong>.",
+            "<strong>Step 4 — Read &amp; act ⬇</strong><br>Follow <strong>What we found → What to do next</strong>, and show the result "
+            "to your pharmacist or care team before you take anything new.",
+        ]
+        _tut = st.session_state.get("tut_step", 0)
+        _visible = _tut_steps if _tut >= len(_tut_steps) else _tut_steps[: _tut + 1]
+        for _txt in _visible:
+            st.markdown(f'<div class="ps-tut-step">• &nbsp;{_txt}</div>', unsafe_allow_html=True)
+        _dots = " ● ".join([""] * 0)  # placeholder to keep formatting simple
+        _progress = " ".join("●" if i <= min(_tut, 3) else "○" for i in range(4))
+        st.caption(f"Tutorial progress {_progress}  ({min(_tut, 3) + 1} of 4)")
+        _b1, _b2, _b3 = st.columns(3)
+        if _b1.button("← Back", disabled=_tut == 0, key="tut_back"):
+            st.session_state["tut_step"] = max(0, _tut - 1)
+            st.rerun()
+        if _tut < 3:
+            if _b2.button("Next step →", key="tut_next"):
+                st.session_state["tut_step"] = _tut + 1
+                st.rerun()
+        else:
+            if _b2.button("↺ Replay tutorial", key="tut_replay"):
+                st.session_state["tut_step"] = 0
+                st.rerun()
+        with _b3:
+            st.caption("Try it: **Ibuprofen**, weeks **24**, current medicine **lisinopril**.")
     st.markdown('<span class="ps-step">STEP 1 · THE MEDICINE TO CHECK</span>', unsafe_allow_html=True)
-    choose_options = []
-    for d in DRUGS:
-        choose_options.append(d["name"])
-        choose_options.extend(d.get("brands", []) or [])
-    picked = st.selectbox("Choose a known drug / brand", options=choose_options, index=None,
-                          placeholder="Search the prototype database…",
-                          help="Start typing the medicine name (generic or brand, e.g. Panadol, Coartem, Emzor Paracetamol).")
+    # Alphabetical (A-Z) so patients find a medicine quickly (user feedback).
+    choose_options = sorted(
+        {d["name"] for d in DRUGS} | {b for d in DRUGS for b in (d.get("brands", []) or [])},
+        key=lambda s: s.lower(),
+    )
+    picked = st.selectbox("Choose a known drug / brand (A–Z)", options=choose_options, index=None,
+                          placeholder="Search A–Z…",
+                          help="All medicines and brands are listed alphabetically (A–Z) so you can find yours "
+                               "quickly. Start typing the first letters, e.g. 'Ibu…' for Ibuprofen.")
     typed = st.text_input("…or type a generic/brand name", "",
                           placeholder="e.g. paracetamol, amoxicillin, somepril",
                           help="Use this for medicines not in the list above. If it is not in our database, the trained model gives an estimate and shows its confidence — a pharmacist must still confirm.")
     query = typed.strip() or (picked or "")
     c1, c2, c3 = st.columns(3)
     dose = c1.text_input("Dose (optional)", "", placeholder="e.g. 20 mg, 500 mg, 5 ml")
-    freq = c2.text_input("How often (optional)", "", placeholder="e.g. twice daily")
+    freq = c2.selectbox("Frequency of use", ["", "Once daily", "Every 12 hours", "Every 8 hours",
+                                             "Every 6 hours", "Every 4 hours", "Alternate days",
+                                             "Every 3 days", "Once weekly", "Other"],
+                        help="Pick how often the medicine is taken. Choose 'Other' only if your prescription "
+                             "says something different — then write it in the Dose box, e.g. '500 mg twice daily'.")
     duration = c3.text_input("Duration (optional)", "", placeholder="e.g. 14 days")
     c4, c5 = st.columns(2)
     reason = c4.text_input("Reason / indication (optional)", "", placeholder="e.g. pain, infection, BP")
@@ -395,6 +599,158 @@ with tab_check:
         st.caption("Source: prototype data derived from Kaggle 'Drugs, Side Effects and Medical Condition' "
                    "(drugs.com-based) historical FDA categories; verify with current label (PLLR narrative). "
                    "**Not medical advice.**")
+
+with tab_ai:
+    st.header("PregSafe Assistant")
+    st.caption("Interactive demo assistant — guides you through the form, explains categories/results, "
+               "and checks medicines against our database (then the trained model). Educational help only, not medical advice.")
+    with st.container(border=True):
+        st.markdown('<span class="ps-step">VOICE · CHOOSE HOW PREGSAFE SPEAKS &amp; LISTENS</span>', unsafe_allow_html=True)
+        _vc1, _vc2, _vc3 = st.columns(3)
+        _voice_label = _vc1.selectbox(
+            "Assistant voice (deep natural first)", [label for label, _ in NEURAL_VOICES], index=0,
+            help="The first option is a deep, natural male neural voice. Change it any time — your choice is remembered for this session.")
+        _voice_id = dict(NEURAL_VOICES)[_voice_label]
+        _speak = _vc2.checkbox("Speak assistant replies aloud", value=True,
+                               help="When on, each new assistant reply is read aloud in the voice you picked. The player also stays visible so you can replay it.")
+        _stt_lang = _vc3.selectbox("I will speak in", ["en-NG", "en-GB", "en-US"],
+                                   format_func=lambda v: {"en-NG": "English (Nigeria)", "en-GB": "English (UK)", "en-US": "English (US)"}[v])
+        st.caption("No typing needed: use the microphone below, and PregSafe will answer by voice and text. "
+                   "Typing below still works exactly as before.")
+    _msgs = st.session_state.setdefault("ai_msgs", [{
+        "role": "assistant",
+        "content": "Hello! I'm the **PregSafe Assistant**. New here? Tap **“How do I fill this form?”** below — "
+                   "or ask me: *“Can I take Ibuprofen at 24 weeks?”* I use the weeks/medicines/herbs you entered "
+                   "in the left panel, and I'll always tell you to confirm with a clinician/pharmacist.",
+    }])
+    for _m in _msgs:
+        with st.chat_message(_m["role"]):
+            st.markdown(_m["content"])
+    def _append_exchange(user_text):
+        _reply = ai_reply(user_text)
+        _msgs.append({"role": "user", "content": user_text})
+        _msgs.append({"role": "assistant", "content": _reply})
+        if _speak:
+            with st.spinner("Preparing voice reply…"):
+                _audio = tts_bytes(_reply, _voice_id)
+            if _audio:
+                st.session_state["ai_last_audio"] = _audio
+        st.rerun()
+
+    _questions = [
+        "How do I fill this form?",
+        "Can I take Ibuprofen at 24 weeks?",
+        "What does Category C mean?",
+        "Which herbs and foods interact with medicines?",
+        "What is the difference between Td and Tdap?",
+    ]
+    _cols = st.columns(len(_questions))
+    for _col, _q in zip(_cols, _questions):
+        if _col.button(_q, key="ai_chip_" + _q[:18]):
+            _append_exchange(_q)
+    _spoken = st.audio_input("Speak your question (microphone) — no typing needed")
+    if _spoken is not None:
+        _spoken_bytes = _spoken.getvalue()
+        _spoken_hash = hash(_spoken_bytes)
+        if st.session_state.get("ai_spoken_hash") != _spoken_hash:
+            st.session_state["ai_spoken_hash"] = _spoken_hash
+            with st.spinner("Listening… transcribing your voice"):
+                _transcript = transcribe_audio(_spoken_bytes, _stt_lang)
+            if _transcript:
+                _append_exchange(_transcript)
+            else:
+                st.warning("I couldn't hear that clearly — please try again closer to the microphone, or type your question below.")
+    _last_audio = st.session_state.get("ai_last_audio")
+    if _last_audio:
+        st.audio(_last_audio, format="audio/mp3", autoplay=True)
+        st.caption("Latest assistant reply in the voice you selected above (press play to hear it again).")
+        st.session_state["ai_last_audio"] = None
+    _prompt = st.chat_input("Ask e.g. Can I take paracetamol? · What does Category X mean? · Td vs Tdap?")
+    if _prompt:
+        _append_exchange(_prompt)
+    st.caption("Demo assistant: rule-based help + checked database + trained-model fallback with abstention. "
+               "It does not diagnose or prescribe — the current drug label and your care team come first.")
+
+with tab_care:
+    st.header("Find care — verified professionals (demo)")
+    st.caption("Tell us what you need; we match you to demo-verified professionals and show *why* each one matches. "
+               "Then notify them by WhatsApp/SMS — two-way, in one place. Production verifies registration with the "
+               "professional councils and uses real numbers.")
+    st.error("**Emergency signs?** Heavy bleeding, severe headache, fits/seizures, severe abdominal pain, or your "
+             "baby moving much less than usual → go to the nearest emergency unit or call emergency services now — "
+             "do not wait for a reply here.")
+    st.markdown('<span class="ps-step">STEP 1 · WHAT DO YOU NEED?</span>', unsafe_allow_html=True)
+    _need_labels = {n["id"]: n["label"] for n in care.NEEDS}
+    _c1, _c2, _c3 = st.columns(3)
+    _need_id = _c1.selectbox("I need help with", options=list(_need_labels.keys()),
+                            format_func=lambda k: _need_labels[k])
+    _lang = _c2.selectbox("Preferred language", ["", "English", "Yoruba", "Igbo", "Hausa", "Nigerian Pidgin"])
+    _loc = _c3.text_input("Your city / area (optional)", "", placeholder="e.g. Lagos, Ibadan, Enugu…")
+    _ranked = care.rank_professionals(_need_id, _lang, _loc)
+    st.markdown('<span class="ps-step">STEP 1 RESULT · RECOMMENDED FOR YOU</span>', unsafe_allow_html=True)
+    for _r in _ranked:
+        _p = _r["prof"]
+        with st.container(border=True):
+            st.markdown(f"**{_p['name']}** · ✓ Demo-verified &nbsp;|&nbsp; {_p['role']}")
+            st.caption(f"{_p['facility']} · {_p['city']} · {_p['availability']} · {', '.join(_p['languages'])}")
+            st.caption("Matches: " + " · ".join(_r["reasons"]) + f"  (score {_r['score']})")
+            _b1, _b2 = st.columns(2)
+            if _b1.button("Notify this provider", key=f"notify_sel_{_p['id']}"):
+                st.session_state["selected_prof_id"] = _p["id"]
+                st.rerun()
+            _b2.link_button("Directions", "https://www.google.com/maps/search/?api=1&query=" +
+                            quote(f"{_p['facility']} {_p['city']}"))
+    st.markdown('<span class="ps-step">STEP 2 · NOTIFY THE PROVIDER</span>', unsafe_allow_html=True)
+    _sel = next((p for p in care.PROFESSIONALS if p["id"] == st.session_state.get("selected_prof_id")), None)
+    _sel = _sel or (_ranked[0]["prof"] if _ranked else None)
+    if _sel:
+        st.caption(f"Selected: **{_sel['name']}** ({_sel['role']}, {_sel['city']}) — demo number {_sel['phone_demo']}")
+        _pname = st.text_input("Your name", "", placeholder="e.g. Mary A.", key="care_patient_name")
+        _pphone = st.text_input("Your callback number (WhatsApp/SMS)", "", placeholder="e.g. +2348012345678", key="care_patient_phone")
+        _default_msg = (f"Hello {_sel['name']}, I am pregnant ({weeks} weeks) and I need help with: "
+                        f"{_need_labels.get(_need_id, '')}. Please advise me. Thank you. — sent via PregSafe AI (demo)")
+        _pmsg = st.text_area("Message to the provider", _default_msg, key=f"care_msg_{_sel['id']}")
+        if st.button("Notify provider", type="primary", key="care_notify"):
+            if not _pname.strip() or not _pphone.strip() or not _pmsg.strip():
+                st.error("Please add your name, callback number and message first — then press Notify provider again.")
+            else:
+                _full = f"{_pmsg.strip()}\n\n— {_pname.strip()} · Callback: {_pphone.strip()} · via PregSafe AI (demo)"
+                st.session_state["care_ready"] = {"prof": _sel, "text": _full}
+                _thread = st.session_state.setdefault("care_thread", [])
+                _thread.append({"role": "user", "content": _full})
+                _thread.append({"role": "assistant",
+                                "content": f"**{_sel['name']}** (demo acknowledgement): Thank you — your message has been received by the care team in this demo. In the live service this arrives via WhatsApp Business/Twilio and replies appear here in real time."})
+                st.rerun()
+        _ready = st.session_state.get("care_ready")
+        if _ready:
+            _digits = re.sub(r"\D", "", _ready["prof"]["phone_demo"])
+            _d1, _d2 = st.columns(2)
+            _d1.link_button(f"Open WhatsApp to {_ready['prof']['name'].split()[0]}",
+                            f"https://wa.me/{_digits}?text={quote(_ready['text'])}")
+            _d2.link_button("Open SMS app", f"sms:{_ready['prof']['phone_demo']}"
+                            f"?&body={quote(_ready['text'])}")
+            st.caption("Demo numbers — in production these are the provider's verified WhatsApp Business / SMS numbers, "
+                       "with patient opt-in consent before messaging.")
+    st.subheader("Conversation (two-way · demo simulation)")
+    _thread = st.session_state.get("care_thread", [])
+    if _thread:
+        for _m in _thread:
+            with st.chat_message(_m["role"]):
+                st.markdown(_m["content"])
+    else:
+        st.caption("No conversation yet. Notify a provider above and the two-way thread will appear here. "
+                   "Live service: inbound WhatsApp/SMS replies arrive via webhook (backend `POST /webhooks/inbound`).")
+    _s1, _s2, _s3 = st.columns(3)
+    _who = (_sel or {}).get("name", "Care team")
+    for _col, _label, _reply in [
+        (_s1, "Simulate: “Appointment confirmed”", "Thank you, your appointment is confirmed. Please bring your ANC card and this chat."),
+        (_s2, "Simulate: “Please come in today”", "Please come in today so we can assess you in person. Safe journey."),
+        (_s3, "Simulate: “We will call you”", "We have received your message and will call you shortly on the number you gave. Please keep your phone nearby."),
+    ]:
+        if _col.button(_label, key="sim_" + _label[:14]):
+            st.session_state.setdefault("care_thread", []).append(
+                {"role": "assistant", "content": f"**{_who}** (simulated reply): {_reply}"})
+            st.rerun()
 
 with tab_scan:
     st.header("Scan label / barcode")

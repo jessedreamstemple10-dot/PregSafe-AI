@@ -263,6 +263,68 @@ class ReminderIn(BaseModel):
 
 REMINDERS: dict = {}
 
+# ------------------------------------------------------- professionals / two-way --
+# Demo-verified profiles (presentation only; production verifies registration
+# with professional councils and replaces demo numbers).
+PROFESSIONALS = [
+    {"id": "p1", "name": "Dr Adaeze Okafor", "role": "Obstetrician-Gynaecologist", "facility": "Demo Women's Clinic, Surulere", "city": "Lagos", "tags": ["high-risk pregnancy", "hypertension in pregnancy", "emergency obstetrics", "antenatal care"], "languages": ["English", "Igbo", "Nigerian Pidgin"], "availability": "Mon-Sat 8:00-18:00", "phone_demo": "+2348000000001"},
+    {"id": "p2", "name": "Midwife Funke Adeyemi", "role": "Nurse-Midwife", "facility": "Demo Maternity Centre, Ring Road", "city": "Ibadan", "tags": ["antenatal care", "vaccination", "postnatal care"], "languages": ["English", "Yoruba", "Nigerian Pidgin"], "availability": "Mon-Fri 8:00-16:00", "phone_demo": "+2348000000002"},
+    {"id": "p3", "name": "Pharmacist Chinedu Eze", "role": "Clinical Pharmacist", "facility": "Demo Care Pharmacy, Ogui", "city": "Enugu", "tags": ["medication counselling", "drug interactions", "herbal interactions"], "languages": ["English", "Igbo", "Nigerian Pidgin"], "availability": "Mon-Sun 8:00-22:00", "phone_demo": "+2348000000003"},
+    {"id": "p4", "name": "Dr Fatima Bello", "role": "Family Physician", "facility": "Demo Family Clinic, Wuse II", "city": "Abuja", "tags": ["antenatal care", "diabetes in pregnancy", "hypertension in pregnancy"], "languages": ["English", "Hausa"], "availability": "Mon-Fri 9:00-17:00", "phone_demo": "+2348000000004"},
+    {"id": "p5", "name": "Nurse Ngozi Obi", "role": "Community Health Nurse", "facility": "Demo Primary Health Centre", "city": "Onitsha", "tags": ["antenatal visits", "vaccination", "health education"], "languages": ["English", "Igbo"], "availability": "Mon-Fri 8:00-15:00", "phone_demo": "+2348000000005"},
+    {"id": "p6", "name": "Dr Olufemi Ajayi", "role": "Obstetrician-Gynaecologist", "facility": "Demo Specialist Hospital", "city": "Osogbo", "tags": ["high-risk pregnancy", "diabetes in pregnancy", "antenatal care"], "languages": ["English", "Yoruba"], "availability": "Mon-Sat 8:00-20:00", "phone_demo": "+2348000000006"},
+    {"id": "p7", "name": "Pharmacist Aisha Sule", "role": "Pharmacist", "facility": "Demo Community Pharmacy, Fagge", "city": "Kano", "tags": ["medication counselling", "drug interactions"], "languages": ["English", "Hausa"], "availability": "Mon-Sun 9:00-21:00", "phone_demo": "+2348000000007"},
+    {"id": "p8", "name": "Dr Miriam Okonkwo", "role": "General Practitioner", "facility": "Demo Medical Centre, GRA", "city": "Port Harcourt", "tags": ["antenatal care", "hypertension in pregnancy", "general care"], "languages": ["English", "Nigerian Pidgin"], "availability": "Mon-Fri 8:00-18:00", "phone_demo": "+2348000000008"},
+]
+NEED_ROLES = {
+    "general": (["Obstetrician-Gynaecologist", "Nurse-Midwife", "Community Health Nurse", "General Practitioner", "Family Physician"], ["antenatal"]),
+    "medication": (["Clinical Pharmacist", "Pharmacist", "Obstetrician-Gynaecologist", "Family Physician"], ["medication", "drug interactions"]),
+    "hypertension": (["Obstetrician-Gynaecologist", "Family Physician", "General Practitioner"], ["hypertension"]),
+    "diabetes": (["Obstetrician-Gynaecologist", "Family Physician"], ["diabetes"]),
+    "highrisk": (["Obstetrician-Gynaecologist"], ["high-risk"]),
+    "vaccines": (["Community Health Nurse", "Nurse-Midwife", "General Practitioner"], ["vaccination"]),
+}
+CONVERSATIONS: dict = {}
+NOTIFICATIONS: dict = {}
+
+
+class NotifyIn(BaseModel):
+    professional_id: str
+    patient_name: str
+    patient_phone: str = Field(..., description="Patient callback number, international format")
+    message: str
+    channel: str = Field("whatsapp", description="whatsapp | sms")
+
+
+class InboundIn(BaseModel):
+    from_number: str
+    body: str
+    channel: str = Field("whatsapp", description="whatsapp | sms (Twilio webhook payload shape, demo)")
+
+
+def rank_professionals(need: str = "general", language: str = "", location: str = ""):
+    roles, tag_words = NEED_ROLES.get(need, NEED_ROLES["general"])
+    out = []
+    for prof in PROFESSIONALS:
+        score, reasons = 0, []
+        if prof["role"] in roles:
+            score += 40
+            reasons.append(prof["role"])
+        for word in tag_words:
+            if any(word in tag.lower() for tag in prof["tags"]):
+                score += 15
+                reasons.append(f"Covers: {word}")
+        if language and language in prof["languages"]:
+            score += 20
+            reasons.append(f"Speaks {language}")
+        if location and location.lower() in prof["city"].lower():
+            score += 15
+            reasons.append(f"In/near {prof['city']}")
+        score += 5
+        reasons.append("Verified (demo profile)")
+        out.append({**prof, "score": score, "reasons": reasons})
+    return sorted(out, key=lambda r: (-r["score"], r["name"]))
+
 
 def ml_predict(name: str):
     """Return (category, confidence, source) or (None, None, reason)."""
@@ -389,3 +451,65 @@ def send_reminder(rid: str):
     else:
         msg = client.messages.create(from_=sms_from, to=to, body=_reminder_text(r))
     return {"id": rid, "sid": msg.sid, "status": msg.status}
+
+
+@app.get("/professionals")
+def list_professionals(need: str = "general", language: str = "", location: str = ""):
+    """Ranked demo-verified professionals for a patient need (transparent scores)."""
+    return {"need": need, "professionals": rank_professionals(need, language, location)}
+
+
+@app.post("/notify")
+def notify_provider(body: NotifyIn):
+    """Notify a professional that a patient needs attention (two-way start).
+
+    Sends via Twilio when configured; otherwise records a demo notification
+    and returns status=queued_demo (prototypes use wa.me/sms: deep links).
+    Patient opt-in consent is required before real patient messaging.
+    """
+    prof = next((p for p in PROFESSIONALS if p["id"] == body.professional_id), None)
+    if prof is None:
+        raise HTTPException(404, "professional not found")
+    nid = uuid.uuid4().hex[:10]
+    record = {**body.model_dump(), "id": nid, "professional": prof["name"],
+              "created_at": datetime.utcnow().isoformat()}
+    NOTIFICATIONS[nid] = record
+    CONVERSATIONS.setdefault(body.patient_phone, []).append(
+        {"direction": "outbound", "channel": body.channel, "to": prof["phone_demo"],
+         "text": body.message, "at": record["created_at"]})
+    sid = os.getenv("TWILIO_ACCOUNT_SID")
+    token = os.getenv("TWILIO_AUTH_TOKEN")
+    whatsapp_from = os.getenv("TWILIO_WHATSAPP_FROM")
+    sms_from = os.getenv("TWILIO_SMS_FROM")
+    if sid and token and (whatsapp_from or sms_from):
+        from twilio.rest import Client
+
+        client = Client(sid, token)
+        if body.channel == "whatsapp" and whatsapp_from:
+            msg = client.messages.create(
+                from_=whatsapp_from, to=f"whatsapp:{prof['phone_demo']}", body=body.message)
+        else:
+            msg = client.messages.create(from_=sms_from, to=prof["phone_demo"], body=body.message)
+        return {"id": nid, "status": "sent", "sid": msg.sid, "professional": prof["name"]}
+    return {"id": nid, "status": "queued_demo", "professional": prof["name"],
+            "detail": "Messaging not configured (set TWILIO_* env vars). Use wa.me/sms: links in the frontends."}
+
+
+@app.post("/webhooks/inbound")
+def inbound_webhook(body: InboundIn):
+    """Inbound WhatsApp/SMS reply handler (demo stub).
+
+    Production: verify the provider signature (Twilio X-Twilio-Signature /
+    WhatsApp Business webhook verification), require patient opt-in, persist
+    to a database, and push to the professional/patient UIs. Never expose
+    this demo endpoint publicly without signature verification.
+    """
+    entry = {"direction": "inbound", "channel": body.channel,
+             "text": body.body, "at": datetime.utcnow().isoformat()}
+    CONVERSATIONS.setdefault(body.from_number, []).append(entry)
+    return {"status": "received", "from_number": body.from_number}
+
+
+@app.get("/conversations/{phone:path}")
+def get_conversation(phone: str):
+    return {"phone": phone, "messages": CONVERSATIONS.get(phone, [])}

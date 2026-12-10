@@ -32,6 +32,7 @@
     <button type="button" role="tab" id="tab-btn-2" aria-controls="tab-2" aria-selected="false" data-tab="2">2 · Scan label</button>
     <button type="button" role="tab" id="tab-btn-3" aria-controls="tab-3" aria-selected="false" data-tab="3">3 · ANC &amp; vaccine reminders</button>
     <button type="button" role="tab" id="tab-btn-4" aria-controls="tab-4" aria-selected="false" data-tab="4">4 · For healthcare professionals</button>
+    <button type="button" role="tab" id="tab-btn-5" aria-controls="tab-5" aria-selected="false" data-tab="5">5 · Find care</button>
   </nav>
 
   <!-- TAB 1 -->
@@ -44,9 +45,9 @@
         <details class="howto" open>
           <summary>How to use this checker (30 seconds)</summary>
           <ol>
-            <li><strong>Step 1 — Pregnancy timing:</strong> enter your weeks (or LMP date) below. Not sure? Your ANC card/nurse can tell you.</li>
-            <li><strong>Step 2 — About you:</strong> tick any health conditions, then add other medicines, herbs and foods you take — or leave blank if none.</li>
-            <li><strong>Step 3 — The medicine:</strong> type its name above (generic or brand), dose if you know it, then press <strong>Check medication</strong> and read <em>What we found → What to do next</em>.</li>
+            <li><strong>Step 1 — Pregnancy timing ⬇</strong><br>Scroll to the <strong>Pregnancy timing</strong> section below and enter your weeks (or LMP date). Not sure? Your ANC card/nurse can tell you.</li>
+            <li><strong>Step 2 — About you ⬇</strong><br>Continue down to <strong>Mother</strong>: tick any health conditions, then add other medicines, herbs and foods you take — or leave blank if none.</li>
+            <li><strong>Step 3 — The medicine ⬇</strong><br>Back at the top field, type the medicine name (lists are <strong>A–Z</strong>), add the dose if you know it, then press <strong>Check medication</strong> below and read <em>What we found → What to do next</em>.</li>
           </ol>
           <p><strong>Try this example:</strong> type <em>Ibuprofen</em>, set weeks to <em>24</em>, add <em>lisinopril</em> as a current medicine — then press Check.</p>
         </details>
@@ -56,10 +57,12 @@
         <p class="hint">Start typing — suggestions appear. Brand names work too (e.g. Panadol, Coartem).</p>
         <datalist id="med-suggestions"></datalist>
         <p id="med-match-hint" class="hint" aria-live="polite"></p>
+        <button type="button" id="med-mic" class="btn secondary">Speak medicine name</button>
+        <p class="hint">No typing? Tap “Speak medicine name” and say the drug — e.g. “paracetamol”.</p>
 
         <div class="row-3">
           <div><label for="dose">Dose</label><input id="dose" type="text" placeholder="e.g. 500 mg"></div>
-          <div><label for="freq">How often</label><input id="freq" type="text" placeholder="e.g. twice daily"></div>
+          <div><label for="freq">Frequency of use</label><select id="freq"><option value="">Select frequency…</option><option>Once daily</option><option>Every 12 hours</option><option>Every 8 hours</option><option>Every 6 hours</option><option>Every 4 hours</option><option>Alternate days</option><option>Every 3 days</option><option>Once weekly</option><option>Other</option></select><p class="hint">Choose “Other” only if your prescription differs — then write it in the Dose box.</p></div>
           <div><label for="duration">Duration</label><input id="duration" type="text" placeholder="e.g. 5 days"></div>
           <div><label for="reason">Reason / indication</label><input id="reason" type="text" placeholder="e.g. fever, infection…"></div>
           <div>
@@ -274,6 +277,56 @@
       <button type="button" id="btn-clear-history" class="btn ghost">Clear history</button>
     </div>
   </section>
+
+  <!-- TAB 5 -->
+  <section id="tab-5" role="tabpanel" aria-labelledby="tab-btn-5" class="panel" hidden>
+    <h2>Find care — verified professionals</h2>
+    <p class="muted">Tell us what you need; we match you to demo-verified professionals and show <em>why</em> each one matches. Then notify them by WhatsApp/SMS — two-way, in one place.</p>
+    <div class="alert-box danger" role="alert">
+      <strong>Emergency signs?</strong> Heavy bleeding, severe headache, fits/seizures, severe abdominal pain, or your baby moving much less than usual → <strong>go to the nearest emergency unit or call emergency services now</strong> — do not wait for a reply here.
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Step 1 · What do you need?</h3>
+        <label for="prof-need">I need help with</label>
+        <select id="prof-need"></select>
+        <label for="prof-lang">Preferred language</label>
+        <select id="prof-lang">
+          <option value="">Any language</option><option>English</option><option>Yoruba</option><option>Igbo</option><option>Hausa</option><option>Nigerian Pidgin</option>
+        </select>
+        <label for="prof-loc">Your city / area (optional)</label>
+        <input id="prof-loc" type="text" placeholder="e.g. Lagos, Ibadan, Enugu…">
+        <p class="hint">Demo profiles — in production, registration is verified with the professional councils and numbers are real.</p>
+        <h3>Step 2 · Notify the provider ⬇</h3>
+        <p class="hint">Pick “Notify this provider” on a card, then confirm your details:</p>
+        <form id="notify-form" novalidate>
+          <label for="notify-name">Your name</label><input id="notify-name" type="text" placeholder="e.g. Mary A.">
+          <label for="notify-phone">Your callback number (WhatsApp/SMS)</label><input id="notify-phone" type="tel" placeholder="e.g. +2348012345678">
+          <label for="notify-msg">Message to the provider</label>
+          <textarea id="notify-msg" rows="4" placeholder="Hello, I am pregnant and I need…"></textarea>
+          <div class="actions"><button type="submit" class="btn primary" id="notify-btn">Notify provider</button></div>
+          <p id="notify-status" class="hint" aria-live="polite"></p>
+          <div id="notify-links" class="actions wrap-actions"></div>
+        </form>
+      </div>
+      <div>
+        <h3>Step 1 result · Recommended for you</h3>
+        <div id="prof-results"></div>
+        <div class="card">
+          <h3>Conversation (two-way · demo simulation)</h3>
+          <div id="notify-thread" class="ai-messages" style="max-height:300px;border:1px solid var(--line);border-radius:12px">
+            <p class="muted">No conversation yet. Notify a provider and the thread will appear here. In the live service this thread syncs with real WhatsApp/SMS replies (WhatsApp Business / Twilio webhooks).</p>
+          </div>
+          <p class="hint">Demo only — simulate a provider reply:</p>
+          <div class="actions wrap-actions">
+            <button type="button" class="btn secondary" data-sim-reply="confirm">Simulate: “Appointment confirmed”</button>
+            <button type="button" class="btn secondary" data-sim-reply="today">Simulate: “Please come in today”</button>
+            <button type="button" class="btn secondary" data-sim-reply="call">Simulate: “We will call you”</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -283,6 +336,42 @@
     <p class="muted">No data leaves this device in this prototype. Reminders are saved only in your browser (localStorage) unless you open WhatsApp/SMS yourself.</p>
   </div>
 </footer>
+
+<!-- Embedded PregSafe Assistant (interactive AI help widget) -->
+<button type="button" id="ai-fab" class="ai-fab" aria-expanded="false" aria-controls="ai-panel">
+  <img src="../assets/logo.svg" alt="" width="26" height="26"> Ask PregSafe AI
+</button>
+<section id="ai-panel" class="ai-panel" hidden aria-label="PregSafe AI assistant chat">
+  <div class="ai-head">
+    <img src="../assets/logo.svg" alt="" width="34" height="34">
+    <div>
+      <strong>PregSafe Assistant</strong>
+      <span>Help filling the form · explains results</span>
+    </div>
+    <button type="button" id="ai-close" aria-label="Close assistant">×</button>
+  </div>
+  <div id="ai-messages" class="ai-messages" aria-live="polite"></div>
+  <div class="ai-voice-row">
+    <label for="ai-voice-select">Assistant voice</label>
+    <select id="ai-voice-select" aria-label="Choose assistant voice"></select>
+    <label class="ai-speak-toggle"><input type="checkbox" id="ai-speak-toggle" checked> Speak replies</label>
+    <button type="button" id="ai-mic" class="btn secondary" aria-label="Speak your question to the assistant">Speak</button>
+  </div>
+  <p id="ai-voice-status" class="hint" style="margin:0;padding:0 12px 4px;background:#fff">Tip: tap <strong>Speak</strong> and ask by voice — no typing needed. Deep natural voice is selected first.</p>
+  <div class="ai-chips">
+    <button type="button" data-ai-q="How do I fill this form?">How do I fill this form?</button>
+    <button type="button" data-ai-q="Can I take Ibuprofen at 24 weeks?">Check Ibuprofen @24w</button>
+    <button type="button" data-ai-q="What does Category C mean?">What is Category C?</button>
+    <button type="button" data-ai-q="Which herbs and foods interact with medicines?">Herb &amp; food interactions</button>
+    <button type="button" data-ai-q="What is the difference between Td and Tdap?">Td vs Tdap</button>
+  </div>
+  <form id="ai-form" class="ai-form">
+    <label class="sr-only" for="ai-input">Ask the PregSafe Assistant</label>
+    <input id="ai-input" type="text" placeholder="Ask e.g. Can I take paracetamol?" autocomplete="off">
+    <button type="submit" class="btn primary">Send</button>
+  </form>
+  <p class="ai-disclaimer">Demo assistant — educational help only, not medical advice. Always confirm with your clinician/pharmacist and the current label.</p>
+</section>
 
 <script src="data.js"></script>
 <script src="app.js"></script>

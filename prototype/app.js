@@ -103,7 +103,7 @@
 
   // ---------- Tabs ----------
   function showTab(n) {
-    for (var i = 1; i <= 4; i++) {
+    for (var i = 1; i <= 5; i++) {
       var btn = $("tab-btn-" + i), panel = $("tab-1".replace("1", String(i)));
       var p = $("tab-" + i);
       if (btn) btn.setAttribute("aria-selected", i === n ? "true" : "false");
@@ -111,9 +111,10 @@
     }
     if (n === 4) { renderHistory(); updateHcpSummary(); }
     if (n === 3) { updateMessagePreview(); }
+    if (n === 5) { renderProfessionals(); }
   }
   function initTabs() {
-    for (var i = 1; i <= 4; i++) {
+    for (var i = 1; i <= 5; i++) {
       (function (n) {
         var b = $("tab-btn-" + n);
         if (b) b.addEventListener("click", function () { showTab(n); });
@@ -125,14 +126,19 @@
   function initDatalist() {
     var dl = $("med-suggestions");
     if (!dl) return;
-    var html = "";
+    // Alphabetical (A-Z) by displayed name so patients find medicines quickly.
+    var entries = [], seen = {};
     DRUGS.forEach(function (d) {
-      html += '<option value="' + esc(d.name) + '" label="' + esc(d.generic) + ' — ' + esc(d.category) + '"></option>';
-      (d.brands || []).forEach(function (b) {
-        html += '<option value="' + esc(b) + '" label="' + esc(b) + ' (' + esc(d.name) + ')"></option>';
-      });
+      entries.push({ value: d.name, label: d.generic + " — " + d.category });
+      (d.brands || []).forEach(function (b) { entries.push({ value: b, label: b + " (" + d.name + ")" }); });
     });
-    dl.innerHTML = html;
+    entries.sort(function (a, b) { return a.value.toLowerCase().localeCompare(b.value.toLowerCase()); });
+    entries.forEach(function (e) {
+      var key = String(e.value).toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      dl.innerHTML += '<option value="' + esc(e.value) + '" label="' + esc(e.label) + '"></option>';
+    });
   }
 
   // ---------- Medication matching ----------
@@ -437,6 +443,414 @@
     };
     saveHistory(lastCheck);
     updateHcpLastCheck();
+  }
+
+  // ---------- Embedded PregSafe Assistant (interactive AI help) ----------
+  var aiOpened = false;
+  function aiAdd(role, html) {
+    var box = $("ai-messages");
+    if (!box) return;
+    var div = document.createElement("div");
+    div.className = "ai-msg " + role;
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+  function aiDrugReply(drug, weeks) {
+    var cat = categoryInfo(drug);
+    var action = window.PREGSAFE_RULES.actions[cat.key] || window.PREGSAFE_RULES.actions.unknown;
+    var out = "<strong>" + esc(drug.name) + "</strong> — historical Category <strong>" + esc(drug.category) + "</strong><br>" + esc(action);
+    var tw = trimesterWarnings(drug, weeks);
+    if (tw.length) out += "<br><br><strong>For " + esc(window.PREGSAFE_RULES.trimesterLabel(weeks)) + ":</strong><ul>" + tw.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+    var hf = herbFoodWarnings(drug);
+    if (hf.length) out += "<br><strong>Herb/food cautions:</strong><ul>" + hf.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+    if (cat.key === "C" || cat.key === "D" || cat.key === "X" || cat.key === "special") {
+      out += "<br><br><strong>Recommended:</strong> talk to a <strong>pharmacist or your ANC provider before taking it</strong> — open <strong>Tab 5 · Find care</strong> and tap “Notify this provider” on a matching pharmacist/doctor; they can reply on WhatsApp/SMS.";
+    } else if (cat.key === "A" || cat.key === "B") {
+      out += "<br><br><strong>Recommended:</strong> still confirm dose/duration with your pharmacist or ANC provider, especially if this is a new medicine for you.";
+    }
+    // Typed weeks in the chat (e.g. "at 24 weeks") override the form slider.
+    out += "<br><br><span class=\"hint\">I’ve filled this from our checked database. Press <strong>Check medication</strong> on the form for the full result, and confirm with a pharmacist/clinician before use.</span>";
+    return out;
+  }
+  function aiReply(raw) {
+    var t = " " + norm(raw) + " ";
+    var weeks = $("weeks-num") ? Number($("weeks-num").value) : NaN;
+    var wm = norm(raw).match(/(\d{1,2})\s*weeks?/);
+    if (wm) weeks = Number(wm[1]);
+    if (/\b(hi|hello|hey)\b/.test(t) && norm(raw).length < 24) {
+      return "Hello! I’m the PregSafe Assistant. I can explain how to fill the form, what a category means, or check a medicine against our database. Try: <em>“How do I fill this form?”</em> or <em>“Can I take Ibuprofen at 24 weeks?”</em>";
+    }
+    if (t.indexOf("how") !== -1 && (t.indexOf("fill") !== -1 || t.indexOf("use") !== -1 || t.indexOf("start") !== -1 || t.indexOf("form") !== -1)) {
+      return "Here’s the guided flow — one step at a time:<ul>" +
+        "<li><strong>Step 1 ⬇ Pregnancy timing:</strong> enter your weeks (or LMP date) in the Pregnancy timing section.</li>" +
+        "<li><strong>Step 2 ⬇ About you:</strong> tick conditions; add other medicines, herbs and foods — or leave blank.</li>" +
+        "<li><strong>Step 3 ⬇ Medicine:</strong> type the name (lists are A–Z), dose if you know it.</li>" +
+        "<li><strong>Step 4 ⬇ Check:</strong> press <strong>Check medication</strong> and read <em>What we found → What to do next</em>.</li></ul>" +
+        "Tip: tap the chip “Check Ibuprofen @24w” below to see it work.";
+    }
+    var catMatch = norm(raw).match(/category\s*([abcdx])\b/) || norm(raw).match(/what is\s*([abcdx])\s*($|[?.,])/) || norm(raw).match(/letter\s*([abcdx])\b/);
+    if (catMatch) {
+      var L = catMatch[1].toUpperCase();
+      var expl = {
+        A: "Adequate, well-controlled human studies showed no fetal risk (historical). Very few drugs are A.",
+        B: "Animal studies were reassuring and human risk was not confirmed (historical). Still confirm dose with a clinician.",
+        C: "Risk cannot be ruled out — animal risk found or no adequate human studies. Use only if benefit outweighs risk; talk to your doctor/pharmacist first.",
+        D: "Positive evidence of fetal risk. Avoid unless a specialist judges the benefit greater than the risk. Never stop a prescribed drug suddenly on your own.",
+        X: "Contraindicated in pregnancy — do not use. If you already took it, contact a clinician urgently."
+      };
+      return "<strong>Historical Category " + L + ":</strong> " + expl[L] + "<br><br><span class=\"hint\">Remember: FDA removed these letters in 2015 (PLLR narrative labelling) — always check the current label with a clinician/pharmacist.</span>";
+    }
+    if (t.indexOf("tdap") !== -1 || (t.indexOf(" td ") !== -1 || t.indexOf("difference") !== -1 && t.indexOf("td") !== -1)) {
+      return "<strong>Tdap vs Td:</strong><ul><li><strong>Tdap</strong> (with pertussis): once in <em>every</em> pregnancy, ideally early weeks 27–36.</li><li><strong>Td</strong> (tetanus/diphtheria only): catch-up/boosters on a different spacing when earlier doses are incomplete.</li></ul>Open <strong>Tab 3 · ANC &amp; vaccine reminders</strong> — your healthcare professional sets each due date; PregSafe never chooses them for you.";
+    }
+    if (t.indexOf("scan") !== -1 || t.indexOf("camera") !== -1 || t.indexOf("barcode") !== -1) {
+      return "To scan: open <strong>Tab 2 · Scan label</strong>, allow the camera, and point it at the barcode — or upload a photo, or type the code/name manually. A numeric barcode alone can’t identify a drug offline, so also type the drug name if asked.";
+    }
+    if (t.indexOf("reminder") !== -1 || t.indexOf("visit") !== -1 || t.indexOf("vaccin") !== -1 || t.indexOf("whatsapp") !== -1 || t.indexOf("antenatal") !== -1 || t.indexOf("anc") !== -1) {
+      return "Reminders live in <strong>Tab 3</strong>: the healthcare professional enters the mother’s phone, ANC visit dates and vaccine due/given dates (Td and Tdap are separate items). You then preview the message and open <strong>WhatsApp/SMS</strong>, copy it, download a calendar file, or save it on this device.";
+    }
+    if (t.indexOf("find") !== -1 && (t.indexOf("doctor") !== -1 || t.indexOf("care") !== -1 || t.indexOf("professional") !== -1 || t.indexOf("pharmacist") !== -1 || t.indexOf("midwife") !== -1 || t.indexOf("nurse") !== -1) ||
+        t.indexOf("recommend") !== -1 || t.indexOf("who should") !== -1 || t.indexOf("see a") !== -1) {
+      var needId2 = "general";
+      if (t.indexOf("hypertension") !== -1 || t.indexOf("blood pressure") !== -1) needId2 = "hypertension";
+      else if (t.indexOf("diabetes") !== -1 || t.indexOf("sugar") !== -1) needId2 = "diabetes";
+      else if (t.indexOf("vaccin") !== -1 || t.indexOf("tdap") !== -1) needId2 = "vaccines";
+      else if (t.indexOf("high-risk") !== -1 || t.indexOf("high risk") !== -1) needId2 = "highrisk";
+      else if (t.indexOf("medicine") !== -1 || t.indexOf("drug") !== -1 || t.indexOf("interaction") !== -1 || t.indexOf("herb") !== -1) needId2 = "medication";
+      var lang2 = "";
+      ["Yoruba", "Igbo", "Hausa", "Pidgin"].forEach(function (L) { if (t.indexOf(L.toLowerCase()) !== -1) lang2 = L === "Pidgin" ? "Nigerian Pidgin" : L; });
+      var top = rankedProfessionals(needId2, lang2, "").slice(0, 2);
+      var rec = "Based on what you described, I recommend (demo-verified profiles):<ul>" +
+        top.map(function (r) { return "<li><strong>" + esc(r.p.name) + "</strong> — " + esc(r.p.role) + ", " + esc(r.p.city) + " (" + esc(r.reasons.join(" · ")) + ")</li>"; }).join("") + "</ul>";
+      return rec + "Open <strong>Tab 5 · Find care</strong> ⬆ (top tabs) for the full ranked list — choose <strong>“" + esc(needLabel(needId2)) + "”</strong> as your need, then tap <strong>Notify this provider</strong> to message them on WhatsApp/SMS. Replies appear in the two-way conversation panel there. <span class=\"hint\">Emergency signs (bleeding, severe headache, fits, baby moving much less) → emergency care now, don’t wait for a reply.</span>";
+    }
+    var herbIntent = (t.indexOf("herb") !== -1 || t.indexOf("food") !== -1 || t.indexOf("grapefruit") !== -1 ||
+      t.indexOf("alcohol") !== -1 || t.indexOf("calcium") !== -1 || t.indexOf("vitamin k") !== -1 || t.indexOf("st john") !== -1);
+    var m = matchDrug(raw.replace(/\b(can i|take|taking|check|is|at|weeks?|week|\d+)\b/gi, " ").trim() || raw);
+    if (!m.drug) m = matchDrug(raw);
+    if (m.drug && !herbIntent) return aiDrugReply(m.drug, weeks);
+    if (herbIntent) {
+      var hf = herbFoodWarnings(m.drug);
+      var base = "Key herb &amp; food cautions in PregSafe:<ul>" +
+        "<li><strong>St John’s wort</strong> — lowers many drug levels (CYP induction); dangerous with SSRIs.</li>" +
+        "<li><strong>Grapefruit</strong> × statins — levels surge (CYP3A4).</li>" +
+        "<li><strong>Calcium/iron near levothyroxine</strong> — blocks absorption; separate by hours.</li>" +
+        "<li><strong>Vitamin-K foods × warfarin</strong> — keep intake consistent.</li>" +
+        "<li><strong>Alcohol</strong> × paracetamol/metronidazole/NSAIDs — liver, flushing and bleeding risks.</li>" +
+        "<li><strong>Unsafe herbs in pregnancy</strong> include dong quai, pennyroyal, blue/black cohosh and comfrey.</li></ul>";
+      if (m.drug) base += "<br>For <strong>" + esc(m.drug.name) + "</strong> specifically:" + aiDrugReply(m.drug, weeks);
+      else base += "<br>Tell me a medicine name as well (e.g. <em>“warfarin and leafy greens?”</em>) and I’ll check that pairing. Anything you tick/add on the form is also checked automatically.";
+      return base;
+    }
+    if (t.indexOf("safe") !== -1 || t.indexOf("take") !== -1 || t.indexOf("check") !== -1) {
+      return "I couldn’t match a known medicine in that message. Please type the <strong>generic name</strong> (e.g. <em>paracetamol</em>, <em>amoxicillin</em>) or a known brand (e.g. <em>Panadol</em>, <em>Coartem</em>), plus your weeks — e.g. <em>“Can I take Ibuprofen at 24 weeks?”</em> If it isn’t in our database I’ll say “Cannot assess” rather than guess.";
+    }
+    return "I can help with: <ul><li><strong>How to fill the form</strong> (step-by-step, with arrows)</li><li><strong>Checking a medicine</strong> — try <em>“Can I take sertraline at 12 weeks?”</em></li><li><strong>What A/B/C/D/X means</strong></li><li><strong>Herb &amp; food interactions</strong></li><li><strong>Td vs Tdap</strong> and ANC reminders</li></ul>What would you like to do first?";
+  }
+  function aiSend(text) {
+    var v = String(text || "").trim();
+    if (!v) return;
+    aiAdd("user", esc(v));
+    var reply = aiReply(v);
+    aiAdd("bot", reply);
+    speakText(reply);
+  }
+  // ---------- Assistant voice (changeable neural voice, deep-first) ----------
+  var currentRecognition = null;
+  function aiVoiceStatus(msg) {
+    var el = $("ai-voice-status");
+    if (el && msg) el.textContent = msg;
+  }
+  function voiceScore(name) {
+    var n = String(name || "").toLowerCase();
+    var s = 0;
+    if (n.indexOf("ryan") !== -1) s += 60;
+    if (n.indexOf("christopher") !== -1) s += 55;
+    if (n.indexOf("guy") !== -1) s += 50;
+    if (n.indexOf("david") !== -1) s += 42;
+    if (n.indexOf("online") !== -1) s += 24;
+    if (n.indexOf("natural") !== -1) s += 16;
+    if (n.indexOf("google") !== -1) s += 10;
+    return s;
+  }
+  function populateAiVoices() {
+    var sel = $("ai-voice-select");
+    if (!sel || !("speechSynthesis" in window)) {
+      if (sel) sel.innerHTML = "<option value=''>Default device voice</option>";
+      return;
+    }
+    var voices = window.speechSynthesis.getVoices().slice();
+    voices.sort(function (a, b) {
+      return (voiceScore(b.name) - voiceScore(a.name)) || a.name.localeCompare(b.name);
+    });
+    var saved = storeGet("pregsafe_ai_voice", "");
+    sel.innerHTML = voices.map(function (v) {
+      return '<option value="' + esc(v.name) + '">' + esc(v.name) + " (" + esc(v.lang) + ")</option>";
+    }).join("") || "<option value=''>Default device voice</option>";
+    if (saved) sel.value = saved;
+    // First selection is the top deep-natural voice (list is deep-first sorted).
+    if (sel.options.length && !sel.value) sel.selectedIndex = 0;
+  }
+  function speakText(html) {
+    var toggle = $("ai-speak-toggle");
+    if (!toggle || !toggle.checked || !("speechSynthesis" in window)) return;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    var text = tmp.textContent || "";
+    if (!text.trim()) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      var sel = $("ai-voice-select");
+      var voices = window.speechSynthesis.getVoices();
+      for (var i = 0; i < voices.length; i++) {
+        if (voices[i].name === (sel ? sel.value : "")) { u.voice = voices[i]; break; }
+      }
+      u.rate = 0.96;
+      u.pitch = 0.88; // slightly deeper, warmer delivery
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* speech is optional — text chat always works */ }
+  }
+  function startRecognition(onText, btn, statusEl) {
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) {
+      if (statusEl) statusEl.textContent = "Voice input is not supported in this browser — please type instead (the assistant still works by text).";
+      else aiVoiceStatus("Voice input is not supported in this browser — please type instead.");
+      return;
+    }
+    if (currentRecognition) { try { currentRecognition.stop(); } catch (e) {} currentRecognition = null; if (btn) btn.classList.remove("listening"); return; }
+    var rec = new Rec();
+    try { rec.lang = navigator.language && navigator.language.indexOf("en") === 0 ? navigator.language : "en-NG"; } catch (e) { rec.lang = "en-NG"; }
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    currentRecognition = rec;
+    if (btn) { btn.classList.add("listening"); btn.textContent = "Listening… tap to stop"; }
+    if (statusEl) statusEl.textContent = "Listening — speak now, e.g. “Can I take Ibuprofen at 24 weeks?”";
+    else aiVoiceStatus("Listening — speak now…");
+    rec.onresult = function (ev) {
+      var transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+      if (transcript) onText(transcript);
+    };
+    rec.onerror = function () {
+      if (statusEl) statusEl.textContent = "I didn’t catch that — please try again or type your question.";
+      else aiVoiceStatus("I didn’t catch that — please try again or type your question.");
+    };
+    rec.onend = function () {
+      currentRecognition = null;
+      if (btn) { btn.classList.remove("listening"); btn.textContent = btn.id === "ai-mic" ? "Speak" : "Speak medicine name"; }
+    };
+    try { rec.start(); } catch (e) { currentRecognition = null; }
+  }
+  function initAssistant() {
+    var fab = $("ai-fab"), panel = $("ai-panel");
+    if (!fab || !panel) return;
+    function toggle(open) {
+      panel.hidden = !open;
+      fab.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && !aiOpened) {
+        aiOpened = true;
+        var greetingHtml = "Hello! I’m the <strong>PregSafe Assistant</strong>. I’ll guide you through the form, explain categories, and check medicines against our database — in plain language.<br><br>New here? Tap <strong>“How do I fill this form?”</strong> below, or try <em>“Can I take Ibuprofen at 24 weeks?”</em>";
+        aiAdd("bot", greetingHtml);
+        speakText(greetingHtml);
+      }
+      if (open) { var i = $("ai-input"); if (i) i.focus(); }
+    }
+    fab.addEventListener("click", function () { toggle(panel.hidden); });
+    var closeBtn = $("ai-close");
+    if (closeBtn) closeBtn.addEventListener("click", function () { toggle(false); });
+    var form = $("ai-form");
+    if (form) form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var inp = $("ai-input");
+      var v = inp ? inp.value : "";
+      inp.value = "";
+      aiSend(v);
+    });
+    var chips = panel.querySelectorAll("[data-ai-q]");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].addEventListener("click", function () { aiSend(this.getAttribute("data-ai-q")); });
+    }
+    // Voice controls: deep-first voice picker + speak toggle + microphone.
+    var speakToggle = $("ai-speak-toggle");
+    if (speakToggle) {
+      speakToggle.checked = storeGet("pregsafe_ai_speak", true) !== false;
+      speakToggle.addEventListener("change", function () {
+        storeSet("pregsafe_ai_speak", !!speakToggle.checked);
+        if (!speakToggle.checked && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      });
+    }
+    populateAiVoices();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateAiVoices;
+    }
+    var voiceSel = $("ai-voice-select");
+    if (voiceSel) voiceSel.addEventListener("change", function () {
+      storeSet("pregsafe_ai_voice", voiceSel.value);
+      aiVoiceStatus("Voice set to: " + (voiceSel.options[voiceSel.selectedIndex] ? voiceSel.options[voiceSel.selectedIndex].textContent : voiceSel.value) + " (deep natural voices are listed first).");
+    });
+    var micBtn = $("ai-mic");
+    if (micBtn) micBtn.addEventListener("click", function () {
+      startRecognition(function (transcript) { aiSend(transcript); }, micBtn, $("ai-voice-status"));
+    });
+  }
+
+  // ---------- Find care: professionals, notify, two-way thread ----------
+  var PROFESSIONALS = window.PREGSAFE_PROFESSIONALS || [];
+  var CARE_NEEDS = window.PREGSAFE_NEEDS || [];
+  var selectedProf = null;
+  var notifyThreadStarted = false;
+
+  function scoreProfessional(p, needId, lang, loc) {
+    var need = null;
+    CARE_NEEDS.forEach(function (n) { if (n.id === needId) need = n; });
+    var score = 0, reasons = [];
+    if (need) {
+      if (need.roles.indexOf(p.role) !== -1) { score += 40; reasons.push(p.role); }
+      (need.tagWords || []).forEach(function (w) {
+        if ((p.tags || []).some(function (tag) { return tag.toLowerCase().indexOf(w) !== -1; })) {
+          score += 15; reasons.push("Covers: " + w);
+        }
+      });
+    }
+    if (lang && (p.languages || []).indexOf(lang) !== -1) { score += 20; reasons.push("Speaks " + lang); }
+    if (loc && norm(p.city).indexOf(norm(loc)) !== -1) { score += 15; reasons.push("In/near " + p.city); }
+    if (p.verifiedDemo) { score += 5; reasons.push("Verified (demo profile)"); }
+    return { score: score, reasons: reasons };
+  }
+
+  function rankedProfessionals(needOverride, langOverride, locOverride) {
+    var needEl = $("prof-need"), langEl = $("prof-lang"), locEl = $("prof-loc");
+    var needId = needOverride || (needEl ? needEl.value : "");
+    var lang = (langOverride !== undefined && langOverride !== null) ? langOverride : (langEl ? langEl.value : "");
+    var loc = (locOverride !== undefined && locOverride !== null) ? locOverride : (locEl ? locEl.value.trim() : "");
+    return PROFESSIONALS.map(function (p) {
+      var s = scoreProfessional(p, needId, lang, loc);
+      return { p: p, score: s.score, reasons: s.reasons };
+    }).sort(function (a, b) { return b.score - a.score || a.p.name.localeCompare(b.p.name); });
+  }
+
+  function renderProfessionals() {
+    var wrapEl = $("prof-results");
+    if (!wrapEl) return;
+    if (!PROFESSIONALS.length) {
+      wrapEl.innerHTML = '<p class="muted">No professional profiles loaded in this demo.</p>';
+      return;
+    }
+    wrapEl.innerHTML = rankedProfessionals().map(function (r) {
+      var p = r.p;
+      var mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.facility + " " + p.city);
+      return '<article class="prof-card">' +
+        "<h4>" + esc(p.name) + '<span class="verified-chip">✓ Demo-verified</span></h4>' +
+        '<div class="muted">' + esc(p.role) + " · " + esc(p.facility) + " · " + esc(p.city) + "</div>" +
+        '<div class="muted">' + esc(p.availability) + " · " + esc((p.languages || []).join(", ")) + "</div>" +
+        '<div style="margin:8px 0">' + r.reasons.map(function (x) { return '<span class="match-chip">' + esc(x) + "</span>"; }).join("") +
+        '<span class="match-chip">Match score ' + r.score + "</span></div>" +
+        '<div class="actions wrap-actions">' +
+        '<button type="button" class="btn primary" data-notify-prof="' + esc(p.id) + '">Notify this provider</button>' +
+        '<a class="btn secondary" target="_blank" rel="noopener" href="' + esc(mapsUrl) + '">Directions</a>' +
+        "</div></article>";
+    }).join("");
+    var btns = wrapEl.querySelectorAll("[data-notify-prof]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function () { selectProfessional(this.getAttribute("data-notify-prof")); });
+    }
+  }
+
+  function needLabel(id) {
+    var label = id;
+    CARE_NEEDS.forEach(function (n) { if (n.id === id) label = n.label; });
+    return label;
+  }
+
+  function selectProfessional(id) {
+    PROFESSIONALS.forEach(function (p) { if (p.id === id) selectedProf = p; });
+    if (!selectedProf) return;
+    var needEl = $("prof-need");
+    var weeksVal = $("weeks-num") ? $("weeks-num").value : "";
+    var msg = $("notify-msg");
+    if (msg) {
+      msg.value = "Hello " + selectedProf.name + ", I am pregnant" + (weeksVal ? " (" + weeksVal + " weeks)" : "") +
+        " and I need help with: " + needLabel(needEl ? needEl.value : "") +
+        ". Please advise me. Thank you. — sent via PregSafe AI (demo)";
+    }
+    var st = $("notify-status");
+    if (st) st.textContent = "Selected: " + selectedProf.name + " (" + selectedProf.role + ", " + selectedProf.city + "). Add your name + callback number, then press Notify provider ⬇";
+    var nameInp = $("notify-name");
+    if (nameInp) nameInp.focus();
+    if (msg) msg.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function notifyThreadAdd(role, html) {
+    var box = $("notify-thread");
+    if (!box) return;
+    if (!notifyThreadStarted) { box.innerHTML = ""; notifyThreadStarted = true; }
+    var div = document.createElement("div");
+    div.className = "ai-msg " + role;
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function initProfessionals() {
+    var needEl = $("prof-need");
+    if (needEl) {
+      needEl.innerHTML = CARE_NEEDS.map(function (n) {
+        return '<option value="' + esc(n.id) + '">' + esc(n.label) + "</option>";
+      }).join("");
+      needEl.addEventListener("change", renderProfessionals);
+    }
+    ["prof-lang", "prof-loc"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", renderProfessionals);
+    });
+    renderProfessionals();
+
+    var form = $("notify-form");
+    if (form) form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var st = $("notify-status");
+      if (!selectedProf) {
+        var ranked = rankedProfessionals();
+        if (ranked.length) selectedProf = ranked[0].p;
+      }
+      var name = $("notify-name") ? $("notify-name").value.trim() : "";
+      var phone = $("notify-phone") ? $("notify-phone").value.trim() : "";
+      var msg = $("notify-msg") ? $("notify-msg").value.trim() : "";
+      if (!selectedProf) { st.textContent = "Please choose a provider card first (Notify this provider)."; return; }
+      if (!name || !phone || !msg) {
+        st.textContent = "Please add your name, your callback number, and your message — then press Notify provider again.";
+        return;
+      }
+      var full = msg + "\n\n— " + name + " · Callback: " + phone + " · via PregSafe AI (demo)";
+      var digits = String(selectedProf.phoneDemo || "").replace(/\D/g, "");
+      var links = $("notify-links");
+      if (links) {
+        links.innerHTML =
+          '<a class="btn primary" target="_blank" rel="noopener" href="' + esc("https://wa.me/" + digits + "?text=" + encodeURIComponent(full)) + '">Open WhatsApp to ' + esc(selectedProf.name.split(" ")[0]) + "</a>" +
+          '<a class="btn secondary" target="_blank" rel="noopener" href="' + esc("sms:" + selectedProf.phoneDemo + "?&body=" + encodeURIComponent(full)) + '">Open SMS app</a>';
+      }
+      notifyThreadAdd("user", esc(full).replace(/\n/g, "<br>"));
+      notifyThreadAdd("bot", "<strong>" + esc(selectedProf.name) + "</strong> (demo acknowledgement): Thank you — your message has been received by the care team in this demo. In the live service this arrives via WhatsApp Business/Twilio and replies appear here in real time.");
+      st.textContent = "Ready: tap WhatsApp or SMS above to send to " + selectedProf.name + " (demo number " + selectedProf.phoneDemo + "). This conversation is two-way — watch below for replies.";
+      var log = storeGet("pregsafe_notifications_v1", []);
+      if (!Array.isArray(log)) log = [];
+      log.unshift({ at: new Date().toISOString(), provider: selectedProf.name, patient: name, phone: phone, message: full });
+      storeSet("pregsafe_notifications_v1", log.slice(0, 30));
+    });
+
+    var simBtns = document.querySelectorAll("[data-sim-reply]");
+    var templates = {
+      confirm: "Thank you, your appointment is confirmed. Please bring your ANC card and this chat.",
+      today: "Please come in today so we can assess you in person. Safe journey.",
+      call: "We have received your message and will call you shortly on the number you gave. Please keep your phone nearby."
+    };
+    for (var i = 0; i < simBtns.length; i++) {
+      simBtns[i].addEventListener("click", function () {
+        var who = selectedProf ? selectedProf.name : "Care team";
+        notifyThreadAdd("bot", "<strong>" + esc(who) + "</strong> (simulated reply): " + esc(templates[this.getAttribute("data-sim-reply")] || templates.confirm));
+      });
+    }
   }
 
   function saveHistory(entry) {
@@ -957,6 +1371,16 @@
     var herbInput = $("herb-input");
     if (herbInput) herbInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addHerb(); } });
     renderHerbs();
+    initAssistant();
+    initProfessionals();
+    var medMic = $("med-mic");
+    if (medMic) medMic.addEventListener("click", function () {
+      startRecognition(function (transcript) {
+        var inp = $("med-name");
+        if (inp) inp.value = transcript;
+        doCheck();
+      }, medMic, $("med-match-hint"));
+    });
 
     var med = $("med-name");
     if (med) { med.addEventListener("input", updateMedHint); med.addEventListener("change", updateMedHint); }

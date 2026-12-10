@@ -1,6 +1,8 @@
 streamlit>=1.37
 pandas>=2.0
 joblib>=1.3
+edge-tts>=7.0
+SpeechRecognition>=3.10
 # Needed only to unpickle the optional Colab-trained sklearn pipeline
 # (assets/pregsafe_model.joblib); the bundled NB model needs none of this:
 scikit-learn>=1.4
