@@ -20,6 +20,31 @@ import rules  # noqa: E402
 
 st.set_page_config(page_title="PregSafe AI — Demo", page_icon="🤰", layout="wide")
 
+# Health & well-being theme reinforcement (palette in .streamlit/config.toml):
+# teal primary, soft mint background, coral accent. Safety/risk colours below
+# (green/amber/orange/red for A/B/C/D/X) are intentionally NOT themed away.
+st.markdown(
+    """
+    <style>
+      .stApp { background-color: #F6FBF9; color: #17323F; }
+      section[data-testid="stSidebar"] { background-color: #E6F4F1; }
+      .stButton > button[kind="primary"],
+      button[data-testid="stBaseButton-primary"] {
+        background-color: #0F766E !important; color: #FFFFFF !important;
+        border-color: #0F766E !important; border-radius: 10px; font-weight: 600;
+      }
+      .stButton > button[kind="primary"]:hover,
+      button[data-testid="stBaseButton-primary"]:hover {
+        background-color: #0B5F58 !important; border-color: #0B5F58 !important;
+      }
+      button[data-baseweb="tab"][aria-selected="true"] { color: #0F766E !important; }
+      h1, h2, h3 { color: #0B4F4A; }
+      .stTabs [data-baseweb="tab-highlight"] { background-color: #E8836B !important; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 DISCLAIMER = (
     "Educational demo only — **not medical advice**. Historical FDA letter "
     "categories were removed in 2015 (PLLR); always confirm against the "
@@ -216,7 +241,7 @@ with tab_check:
         else:
             cat = str(drug.get("category", "?"))
             key = category_key(drug)
-            color = {"A": "green", "B": "green", "C": "orange", "D": "red", "X": "red"}.get(key, "blue")
+            color = {"A": "#1B7A43", "B": "#1B7A43", "C": "#B45309", "D": "#C2410C", "X": "#B91C1C"}.get(key, "#0F766E")
             st.markdown(
                 f'<span style="font-size:2.2rem;font-weight:800;color:{color}">'
                 f'Category {cat}</span> &nbsp; **{drug.get("name", "")}**', unsafe_allow_html=True)

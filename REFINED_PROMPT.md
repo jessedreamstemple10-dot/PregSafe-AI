@@ -154,6 +154,28 @@ The user-supplied starter notebook was assessed cell by cell:
 
 ---
 
+## v5 — Health & well-being colour theme (refined before execution)
+
+**Goal:** replace the default black/red Streamlit chrome with colours depicting
+health, calm and maternal well-being, without weakening risk communication.
+
+Palette (forced **light** theme, WCAG-AA text contrast):
+- Primary (actions, slider, tabs): teal `#0F766E` — clinical trust/cleanliness
+- Background: soft mint-cream `#F6FBF9`; panels/sidebar: `#E6F4F1` (pale aqua)
+- Text: deep slate-teal `#17323F`; secondary text sage-slate `#52707D`
+- Warm accent (sparingly, headings/highlights): soft coral `#E8836B` / blossom
+- **Safety semantics unchanged:** A/B green `#1B7A43`, C amber `#B45309`,
+  D orange `#C2410C`, X red `#B91C1C`, Unknown slate — risk colours must never
+  be recoloured to “prettier” hues that hide severity.
+
+Implementation: `.streamlit/config.toml` (repo root **and** `streamlit_app/`
+for local runs) sets `theme.base = "light"` + palette; a small CSS block in
+`app.py` reinforces button/tab/sidebar colours so the theme survives
+Streamlit version differences. Also in this pass: point config/landing/QR
+codes at the now-live `https://pregsafe-ai.streamlit.app`.
+
+---
+
 ## v4 — Two frontends, landing page, QR codes & URLs (refined before execution)
 
 **Goal:** presenters can show PregSafe AI two ways, and any audience member can

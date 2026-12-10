@@ -10,6 +10,6 @@ After deploying (see docs/DEPLOYMENT.md), replace with the public URLs:
 then re-run:  python tools/generate_qr.py
 """
 
-STATIC_URL = "http://10.0.8.119:8000/prototype/index.html"
-STREAMLIT_URL = "http://10.0.8.119:8501"
-LANDING_URL = "http://10.0.8.119:8000/landing/index.html"
+STATIC_URL = "https://jessedreamstemple10-dot.github.io/PregSafe-AI/prototype/index.html"
+STREAMLIT_URL = "https://pregsafe-ai.streamlit.app"
+LANDING_URL = "https://jessedreamstemple10-dot.github.io/PregSafe-AI/landing/index.html"
