@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PregSafe AI — Prototype Medication Checker for Pregnancy</title>
+<meta name="description" content="Demo educational prototype. Historical FDA categories. Not medical advice.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="2" y="2" width="44" height="44" rx="12" fill="#0f766e"/><path d="M24 10v8M24 30v8M10 24h8M30 24h8M17 17l14 14M31 17L17 31" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".0"/><circle cx="24" cy="24" r="7" fill="#fff"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6" stroke="#99f6e4" stroke-width="3" stroke-linecap="round"/></svg>
+      <div>
+        <h1>PregSafe AI</h1>
+        <p>Check a medicine in pregnancy — with clear uncertainty, not guesses.</p>
+      </div>
+    </div>
+    <span class="demo-badge">DEMO · Educational prototype only</span>
+  </div>
+</header>
+
+<div class="banner wrap" role="alert">
+  <strong>Historical categories shown for education. Always confirm with your doctor/pharmacist and the current drug label.</strong>
+  <span>FDA letter categories A/B/C/D/X were removed in 2015 under the Pregnancy and Lactation Labeling Rule (PLLR). This prototype maps historical dataset categories for teaching only — it is <strong>NOT medical advice</strong>.</span>
+</div>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist" aria-label="PregSafe sections">
+    <button type="button" role="tab" id="tab-btn-1" aria-controls="tab-1" aria-selected="true" data-tab="1">1 · Check a medication</button>
+    <button type="button" role="tab" id="tab-btn-2" aria-controls="tab-2" aria-selected="false" data-tab="2">2 · Scan label</button>
+    <button type="button" role="tab" id="tab-btn-3" aria-controls="tab-3" aria-selected="false" data-tab="3">3 · ANC &amp; vaccine reminders</button>
+    <button type="button" role="tab" id="tab-btn-4" aria-controls="tab-4" aria-selected="false" data-tab="4">4 · For healthcare professionals</button>
+  </nav>
+
+  <!-- TAB 1 -->
+  <section id="tab-1" role="tabpanel" aria-labelledby="tab-btn-1" class="panel active">
+    <div class="grid-2">
+      <form id="check-form" novalidate>
+        <h2>Check a medication</h2>
+        <p class="muted">Enter what you were offered / are taking. Unknown drugs return “Cannot assess”, never a guess of “safe”.</p>
+
+        <label for="med-name">Medication name (generic or brand)</label>
+        <input id="med-name" type="text" list="med-suggestions" placeholder="e.g. Paracetamol, Panadol, Sertraline…" autocomplete="off" required>
+        <datalist id="med-suggestions"></datalist>
+        <p id="med-match-hint" class="hint" aria-live="polite"></p>
+
+        <div class="row-3">
+          <div><label for="dose">Dose</label><input id="dose" type="text" placeholder="e.g. 500 mg"></div>
+          <div><label for="freq">How often</label><input id="freq" type="text" placeholder="e.g. twice daily"></div>
+          <div><label for="duration">Duration</label><input id="duration" type="text" placeholder="e.g. 5 days"></div>
+          <div><label for="reason">Reason / indication</label><input id="reason" type="text" placeholder="e.g. fever, infection…"></div>
+          <div>
+            <label for="route">Route</label>
+            <select id="route">
+              <option>Oral (mouth)</option><option>Topical (skin)</option><option>Inhaled</option>
+              <option>Injection</option><option>Rectal</option><option>Vaginal</option><option>Eye / ear drops</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>Pregnancy timing</legend>
+          <label for="lmp-date">Last menstrual period (LMP) — optional, auto-calculates weeks today</label>
+          <input id="lmp-date" type="date">
+          <label for="weeks-num">Gestational weeks <output id="weeks-output" for="weeks-num">12</output> weeks · <span id="trimester-label" class="pill">Trimester 1</span></label>
+          <input id="weeks-num" type="number" min="0" max="42" step="1" value="12">
+          <input id="weeks-range" type="range" min="0" max="42" step="1" value="12" aria-label="Gestational weeks slider">
+          <div class="row-labels"><span>0w</span><span>T1 &lt;14w</span><span>T2 14–27w</span><span>T3 ≥28w</span><span>42w</span></div>
+          <p id="lmp-hint" class="hint">Tip: pick an LMP date and weeks update automatically. You can still adjust manually.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Mother</legend>
+          <div class="row-3">
+            <div><label for="age">Age (years)</label><input id="age" type="number" min="12" max="60" placeholder="28"></div>
+            <div><label for="weight">Weight (kg)</label><input id="weight" type="number" min="30" max="250" step="0.1" placeholder="65"></div>
+            <div><label for="height">Height (cm)</label><input id="height" type="number" min="100" max="220" step="1" placeholder="165"></div>
+          </div>
+          <p class="hint">BMI: <span id="bmi-output">—</span> <span class="muted">(display only; not a safety decision)</span></p>
+          <label for="allergies">Allergies</label>
+          <input id="allergies" type="text" placeholder="e.g. penicillin — rash">
+          <span class="field-label" id="conditions-label">Health conditions (tick any that apply)</span>
+          <div class="chips" role="group" aria-labelledby="conditions-label" id="conditions-group">
+            <label><input type="checkbox" value="hypertension"> Hypertension</label>
+            <label><input type="checkbox" value="diabetes"> Diabetes</label>
+            <label><input type="checkbox" value="asthma"> Asthma</label>
+            <label><input type="checkbox" value="epilepsy"> Epilepsy</label>
+            <label><input type="checkbox" value="thyroid"> Thyroid disorder</label>
+            <label><input type="checkbox" value="kidney"> Kidney disease</label>
+            <label><input type="checkbox" value="liver"> Liver disease</label>
+            <label><input type="checkbox" value="heart"> Heart disease</label>
+            <label><input type="checkbox" value="anaemia"> Anaemia</label>
+          </div>
+          <label for="current-med-input">Other medicines currently taking</label>
+          <div class="inline-row">
+            <input id="current-med-input" type="text" placeholder="Type a medicine name…" autocomplete="off">
+            <button type="button" id="add-current-med" class="btn secondary">Add</button>
+          </div>
+          <ul id="current-med-list" class="chip-list" aria-live="polite"></ul>
+
+          <label for="herb-input">Herbal &amp; supplement products taking</label>
+          <div class="inline-row">
+            <input id="herb-input" type="text" placeholder="e.g. ginger tea, garlic supplement, St John’s wort…" autocomplete="off">
+            <button type="button" id="add-herb" class="btn secondary">Add herb</button>
+          </div>
+          <ul id="herb-list" class="chip-list" aria-live="polite"></ul>
+          <p class="hint">Include teas, roots and traditional mixtures — “natural” does not mean safe in pregnancy.</p>
+
+          <span id="foods-label">Foods, drinks &amp; substances around the dose</span>
+          <div id="food-group" role="group" aria-labelledby="foods-label" class="chip-checks">
+            <label><input type="checkbox" value="grapefruit"> Grapefruit / grapefruit juice</label>
+            <label><input type="checkbox" value="alcohol"> Alcohol</label>
+            <label><input type="checkbox" value="vitamin-k"> Leafy greens / vitamin K foods</label>
+            <label><input type="checkbox" value="calcium-milk"> Milk, calcium or antacid near the dose</label>
+            <label><input type="checkbox" value="iron"> Iron supplement near the dose</label>
+            <label><input type="checkbox" value="soy"> Soy products</label>
+            <label><input type="checkbox" value="licorice"> Liquorice / licorice</label>
+            <label><input type="checkbox" value="cranberry"> Cranberry juice</label>
+            <label><input type="checkbox" value="coffee-tea"> Coffee/tea near the dose</label>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" id="check-btn">Check medication</button>
+          <button type="button" class="btn secondary" id="goto-scan">Scan label / barcode</button>
+        </div>
+        <p id="scan-code-notice" class="notice" hidden></p>
+      </form>
+
+      <div>
+        <div id="result-panel" class="result-card" aria-live="polite" tabindex="-1">
+          <h2>Result</h2>
+          <p class="muted">No check yet. Fill the form and press “Check medication”. The result will show a big category badge, plain action, trimester/condition/interaction flags, and source.</p>
+          <div id="result-body"></div>
+        </div>
+        <div class="card small">
+          <h3>How to read this (historical)</h3>
+          <ul class="legend">
+            <li><span class="badge b-A">A</span> Controlled studies showed no fetal risk (historical).</li>
+            <li><span class="badge b-B">B</span> Animal studies reassuring / human data limited (historical).</li>
+            <li><span class="badge b-C">C</span> Risk cannot be ruled out; benefit may outweigh.</li>
+            <li><span class="badge b-D">D</span> Positive evidence of fetal risk; specialist only.</li>
+            <li><span class="badge b-X">X</span> Contraindicated in pregnancy (historical).</li>
+            <li><span class="badge b-unknown">?</span> Unknown — cannot assess; ask clinician/pharmacist.</li>
+          </ul>
+          <p class="hint">Letters were removed by FDA in 2015 (PLLR narrative labelling). Dose, timing, indication and the mother’s conditions matter more than a letter alone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab-2" role="tabpanel" aria-labelledby="tab-btn-2" class="panel" hidden>
+    <h2>Scan label / barcode</h2>
+    <p class="muted">Camera scanning needs a secure context (HTTPS or localhost) in most browsers and may be unavailable via <code>file://</code>. Upload and manual entry always work as fallback. BarcodeDetector support varies by browser/device.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Camera</h3>
+        <video id="scan-video" playsinline muted aria-label="Camera preview for barcode scanning"></video>
+        <p id="scan-status" class="hint" aria-live="polite">Camera not started.</p>
+        <div class="actions">
+          <button type="button" id="start-camera" class="btn primary">Start camera</button>
+          <button type="button" id="stop-camera" class="btn secondary">Stop</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Upload a photo of the label</h3>
+        <label for="scan-upload">Label image</label>
+        <input id="scan-upload" type="file" accept="image/*">
+        <img id="scan-preview" alt="Uploaded label preview" hidden>
+        <h3>Manual barcode / code entry</h3>
+        <label for="manual-code">Barcode or code</label>
+        <div class="inline-row">
+          <input id="manual-code" type="text" placeholder="e.g. 8801234567890 or type drug name">
+          <button type="button" id="use-code" class="btn primary">Use this code</button>
+        </div>
+        <p id="scan-result" class="hint" aria-live="polite"></p>
+        <p class="hint">A numeric barcode alone does not identify a drug in this offline prototype. If only a code is captured, also type the drug name in Tab 1 — we will still try to match it.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab-3" role="tabpanel" aria-labelledby="tab-btn-3" class="panel" hidden>
+    <h2>ANC &amp; vaccine reminders</h2>
+    <p class="muted">Build a visit + vaccine schedule, preview the message, then open WhatsApp/SMS, copy it, download a calendar file, or save it on this device.</p>
+    <div class="notice warn" role="note">Demo: opens your WhatsApp/SMS app — no server sends messages. Production: wire to Twilio/backend (see backend/app.py).</div>
+
+    <form id="reminders-form">
+      <div class="grid-2">
+        <div class="card">
+          <h3>People</h3>
+          <label for="hcp-name">Healthcare professional name</label><input id="hcp-name" type="text" placeholder="Dr400 / Nurse …">
+          <label for="facility">Facility</label><input id="facility" type="text" placeholder="Clinic / hospital">
+          <label for="mother-name">Mother name</label><input id="mother-name" type="text" placeholder="Mother’s name">
+          <label for="phone">WhatsApp / SMS phone (international, e.g. +234…)</label><input id="phone" type="tel" placeholder="+2348012345678">
+          <p class="hint">Digits only are used for wa.me links.</p>
+          <label for="rem-notes">Notes</label><textarea id="rem-notes" rows="3" placeholder="Anything to include in the message…"></textarea>
+        </div>
+
+        <div class="card">
+          <h3>ANC visits</h3>
+          <label for="next-anc">Next ANC visit (date &amp; time)</label><input id="next-anc" type="datetime-local">
+          <label for="anc-extra">Add another ANC visit date</label>
+          <div class="inline-row"><input id="anc-extra" type="datetime-local"><button type="button" id="add-anc" class="btn secondary">Add visit</button></div>
+          <ul id="anc-list" class="chip-list"></ul>
+          <h3>Vaccines checklist <span class="muted small">(confirm with local schedule)</span></h3>
+          <div id="vaccine-list"></div>
+          <p class="hint"><strong>Td vs Tdap are different products on different frameworks:</strong> Tdap (with pertussis) is recommended once in <em>every</em> pregnancy, ideally early in weeks 27–36 (ACIP). Td (tetanus/diphtheria, no pertussis) is used for tetanus catch-up/boosters — e.g. completing a Td series in pregnancy when prior doses are incomplete, on a different spacing per national schedules. Tick only the vaccine(s) this mother is actually scheduled for and let the healthcare professional set each due date.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Message preview</h3>
+        <pre id="message-preview" class="preview" tabindex="0">Fill the fields above to generate a preview.</pre>
+        <div class="actions wrap-actions">
+          <button type="button" id="btn-whatsapp" class="btn primary">Open WhatsApp</button>
+          <button type="button" id="btn-sms" class="btn secondary">Open SMS app</button>
+          <button type="button" id="btn-copy" class="btn secondary">Copy message</button>
+          <button type="button" id="btn-ics" class="btn secondary">Download calendar (.ics)</button>
+          <button type="button" id="btn-save-rem" class="btn secondary">Save reminders</button>
+          <button type="button" id="btn-refresh-preview" class="btn ghost">Refresh preview</button>
+        </div>
+        <p id="rem-status" class="hint" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <div class="card">
+      <h3>Saved reminders (on this device)</h3>
+      <div id="saved-reminders"><p class="muted">None saved yet.</p></div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="tab-4" role="tabpanel" aria-labelledby="tab-btn-4" class="panel" hidden>
+    <h2>For healthcare professionals</h2>
+    <p class="muted">Review workspace — not a prescribing system. Use the current drug label and clinical judgement.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Review notes</h3>
+        <label for="hcp4-name">HCP name</label><input id="hcp4-name" type="text" placeholder="Name">
+        <label for="hcp4-facility">Facility</label><input id="hcp4-facility" type="text" placeholder="Facility">
+        <label for="clinical-notes">Clinical notes</label><textarea id="clinical-notes" rows="6" placeholder="Clinical context, counselling points…"></textarea>
+        <label for="override-note">Override / review note</label><textarea id="override-note" rows="3" placeholder="e.g. Reviewed against current label on …; discussed with mother…"></textarea>
+        <div class="actions">
+          <button type="button" id="btn-print" class="btn primary">Print summary</button>
+          <button type="button" id="btn-hcp-copy" class="btn secondary">Copy schedule summary</button>
+        </div>
+        <p id="hcp-status" class="hint" aria-live="polite"></p>
+      </div>
+      <div class="card print-area-card">
+        <h3>Schedule summary (from Tab 3)</h3>
+        <pre id="hcp-summary" class="preview" tabindex="0">No schedule yet — complete Tab 3.</pre>
+        <h3>Last medication check</h3>
+        <div id="hcp-last-check"><p class="muted">No check run yet in this session.</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Check history (this device)</h3>
+      <div class="table-wrap"><table id="history-table"><thead><tr><th>Date</th><th>Drug searched</th><th>Matched</th><th>Category</th><th>Weeks</th><th>Action</th></tr></thead><tbody id="history-body"><tr><td colspan="6" class="muted">No history yet.</td></tr></tbody></table></div>
+      <button type="button" id="btn-clear-history" class="btn ghost">Clear history</button>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>Disclaimer:</strong> PregSafe AI prototype is for demo/educational use only and is <strong>not medical advice</strong>, diagnosis, or treatment. Historical FDA letter categories were removed by the FDA in 2015 (PLLR). Always confirm with your doctor/pharmacist and the current drug label. If you think an exposure may be harmful, contact a clinician urgently / seek emergency care.</p>
+    <p>Data attribution: Prototype drug data derived from Kaggle “Drugs, Side Effects and Medical Condition” (drugs.com-based) historical FDA categories; verify with current FDA label (PLLR narrative). Unknown drug ⇒ “Cannot assess — ask your clinician/pharmacist”.</p>
+    <p class="muted">No data leaves this device in this prototype. Reminders are saved only in your browser (localStorage) unless you open WhatsApp/SMS yourself.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

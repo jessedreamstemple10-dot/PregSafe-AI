@@ -1,0 +1,20 @@
+# Secrets — never commit credentials
+.env
+.streamlit/secrets.toml
+*_secrets.*
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local model artifacts / data dumps (Colab exports)
+*.joblib
+*.pkl
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

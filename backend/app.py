@@ -1,0 +1,391 @@
+"""
+PregSafe AI — demo backend API (FastAPI)
+
+Design (safety-first):
+  1. Deterministic lookup in a curated drug table (exported by the notebook)
+     beats ML for KNOWN drugs.
+  2. Trimester / condition / interaction RULES can escalate a result
+     (a lookup or ML prediction is never downgraded by a rule).
+  3. ML model (joblib, trained in Colab) is only a fallback for unknown
+     drugs and ABSTAINS ("UNKNOWN — ask a clinician") below its confidence
+     threshold or when P(D)+P(X) is non-trivial.
+  4. Reminders: stored in-memory for the demo. WhatsApp/SMS sending uses
+     Twilio ONLY if TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM
+     are set; otherwise the endpoint returns 503 with setup instructions.
+     The static prototype (prototype/) instead opens wa.me / sms: links.
+
+SAFETY: Historical FDA letter categories (A/B/C/D/X) were removed by the
+FDA in 2015 (PLLR). This service is a teaching/demo prototype, not a
+medical device and not a substitute for the current drug label or a
+clinician/pharmacist.
+
+Run:
+  pip install -r requirements.txt
+  uvicorn app:app --reload --port 8000
+Optional env:
+  PREGSAFE_LOOKUP=path/to/drugs_lookup.json   (notebook export)
+  PREGSAFE_MODEL=path/to/pregsafe_model.joblib (notebook export)
+"""
+
+import json
+import os
+import uuid
+from datetime import datetime
+from typing import Any, Optional
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI(title="PregSafe AI — demo backend", version="0.1.0")
+
+DISCLAIMER = (
+    "Educational demo only — not medical advice. Historical FDA letter "
+    "categories were removed in 2015 (PLLR); always confirm against the "
+    "current drug label and a clinician/pharmacist."
+)
+
+# ---------------------------------------------------------------- lookup --
+# Small built-in demo subset. In production this is replaced by the
+# notebook-exported drugs_lookup.json (PREGSAFE_LOOKUP) with pharmacist review.
+DEMO_DRUGS = {
+    "levothyroxine": {"category": "A", "rx_otc": "Rx", "classes": "Thyroid drugs"},
+    "amoxicillin": {"category": "B", "rx_otc": "Rx", "classes": "Aminopenicillins"},
+    "azithromycin": {"category": "B", "rx_otc": "Rx", "classes": "Macrolides"},
+    "cephalexin": {"category": "B", "rx_otc": "Rx", "classes": "Cephalosporins"},
+    "paracetamol": {"category": "B", "rx_otc": "OTC", "classes": "Analgesics",
+                    "category_note": "Historical B for single-ingredient products; lowest effective dose."},
+    "acetaminophen": {"category": "B", "rx_otc": "OTC", "classes": "Analgesics",
+                      "category_note": "Historical B for single-ingredient products; lowest effective dose."},
+    "sertraline": {"category": "C", "rx_otc": "Rx", "classes": "SSRI"},
+    "fluoxetine": {"category": "C", "rx_otc": "Rx", "classes": "SSRI"},
+    "gabapentin": {"category": "C", "rx_otc": "Rx", "classes": "GABA analogue"},
+    "omeprazole": {"category": "C", "rx_otc": "Rx/OTC", "classes": "Proton pump inhibitor"},
+    "valproic acid": {"category": "D", "rx_otc": "Rx", "classes": "Anticonvulsant",
+                     "category_note": "X for migraine; major malformation risk."},
+    "carbamazepine": {"category": "D", "rx_otc": "Rx", "classes": "Anticonvulsant"},
+    "lisinopril": {"category": "D", "rx_otc": "Rx", "classes": "ACE inhibitor"},
+    "losartan": {"category": "D", "rx_otc": "Rx", "classes": "ARB"},
+    "doxycycline": {"category": "D", "rx_otc": "Rx", "classes": "Tetracycline"},
+    "warfarin": {"category": "D", "rx_otc": "Rx", "classes": "Anticoagulant"},
+    "isotretinoin": {"category": "X", "rx_otc": "Rx", "classes": "Retinoid"},
+    "methotrexate": {"category": "X", "rx_otc": "Rx", "classes": "Antimetabolite"},
+    "thalidomide": {"category": "X", "rx_otc": "Rx", "classes": "Immunomodulator"},
+    "ibuprofen": {"category": "C/D", "rx_otc": "OTC", "classes": "NSAID",
+                  "category_note": "Avoid from ~20 weeks; 3rd-trimester risk."},
+    "naproxen": {"category": "C/D", "rx_otc": "OTC", "classes": "NSAID",
+                 "category_note": "Avoid in late pregnancy; see ibuprofen note."},
+}
+
+
+def _load_lookup() -> dict:
+    path = os.getenv("PREGSAFE_LOOKUP")
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        # Notebook export format: {generic_clean: {"category": ..., ...}}
+        return {str(k).lower(): v for k, v in data.items()}
+    return DEMO_DRUGS
+
+
+LOOKUP = _load_lookup()
+
+# ------------------------------------------------------------------- ML --
+MODEL = None
+MODEL_LABELS = ["A", "B", "C", "D", "X"]
+try:
+    _model_path = os.getenv("PREGSAFE_MODEL")
+    if _model_path and os.path.exists(_model_path):
+        import joblib  # optional, only if the Colab model was exported
+
+        MODEL = joblib.load(_model_path)
+except Exception:  # pragma: no cover - demo must still run without the model
+    MODEL = None
+
+ABSTAIN_THRESHOLD = float(os.getenv("PREGSAFE_ABSTAIN", "0.55"))
+DX_ESCALATION = float(os.getenv("PREGSAFE_DX_ESCALATION", "0.20"))
+
+# ----------------------------------------------------------------- rules --
+NSAIDS = {"ibuprofen", "naproxen", "diclofenac", "ketorolac", "indomethacin"}
+ACE_ARB = {"lisinopril", "enalapril", "losartan", "valsartan", "ramipril", "candesartan"}
+TETRACYCLINES = {"doxycycline", "tetracycline", "minocycline"}
+
+
+def trimester_of(weeks: float) -> str:
+    if weeks < 14:
+        return "Trimester 1"
+    if weeks < 28:
+        return "Trimester 2"
+    return "Trimester 3"
+
+
+def apply_rules(name: str, entry: Optional[dict], weeks: Optional[float],
+                conditions: list, current_meds: list) -> list:
+    """Escalation-only warnings. Rules never downgrade a category."""
+    warns = []
+    low = name.lower()
+    if weeks is not None:
+        if low in NSAIDS and weeks >= 20:
+            warns.append("NSAID at >=20 weeks: risk of oligohydramnios/fetal renal "
+                         "effects (FDA) — avoid unless a clinician directs otherwise.")
+        if low in ACE_ARB and weeks >= 14:
+            warns.append("ACE inhibitor/ARB in 2nd/3rd trimester: fetotoxicity "
+                         "(renal impairment, oligohydramnios) — specialist review urgently.")
+        if low in TETRACYCLINES and weeks >= 14:
+            warns.append("Tetracyclines after mid-pregnancy: fetal teeth/bone effects — avoid.")
+        if low in {"valproic acid", "valproate", "sodium valproate"} and weeks < 14:
+            warns.append("Valproate in trimester 1: high neural-tube/malformation risk — "
+                         "do not stop abruptly; urgent specialist review.")
+        if low == "warfarin" and 6 <= weeks <= 12:
+            warns.append("Warfarin at 6–12 weeks: embryopathy risk — specialist review; "
+                         "do not stop abruptly without advice.")
+    for med in current_meds or []:
+        m = str(med).lower()
+        if low in {"warfarin"} and (m in NSAIDS or m in {"aspirin"}):
+            warns.append(f"Interaction: warfarin + {med} increases bleeding risk.")
+        if low in NSAIDS and m in {"lisinopril", "losartan", "enalapril"}:
+            warns.append(f"Interaction: NSAID + {med} can reduce kidney function / BP control.")
+        if low == "valproic acid" and m == "lamotrigine":
+            warns.append("Interaction: valproate raises lamotrigine levels (rash risk) — "
+                         "dosing must be specialist-managed.")
+    for cond in conditions or []:
+        c = str(cond).lower()
+        if low in ACE_ARB and c in {"kidney", "kidney disease", "renal"}:
+            warns.append("ACE-I/ARB with kidney disease needs specialist oversight.")
+        if low in NSAIDS and c in {"kidney", "kidney disease", "renal", "asthma"}:
+            warns.append("NSAID caution with kidney disease/asthma history.")
+    return warns
+
+
+HERB_AVOID = {
+    "dong quai": "Dong quai can stimulate the uterus and increase bleeding risk — avoid in pregnancy.",
+    "angelica sinensis": "Dong quai (Angelica sinensis) can stimulate the uterus — avoid in pregnancy.",
+    "pennyroyal": "Pennyroyal is liver-toxic and uterotonic — never use in pregnancy.",
+    "blue cohosh": "Blue cohosh is a uterine stimulant linked to newborn harm — avoid.",
+    "black cohosh": "Black cohosh may stimulate contractions — avoid in pregnancy.",
+    "mugwort": "Mugwort may stimulate contractions — avoid in pregnancy.",
+    "comfrey": "Comfrey is hepatotoxic (pyrrolizidine alkaloids) — avoid.",
+    "kava": "Kava can injure the liver — avoid in pregnancy.",
+    "senna": "Senna stimulant laxatives: ask your clinician instead of self-treating in pregnancy.",
+    "motherwort": "Motherwort is a uterine stimulant — avoid in pregnancy.",
+    "goldenseal": "Goldenseal/berberine can worsen newborn jaundice — avoid.",
+    "valerian": "Valerian: little pregnancy safety data — avoid unless clinician advises.",
+    "passionflower": "Passionflower: little pregnancy safety data — avoid unless clinician advises.",
+    "fenugreek": "High-dose fenugreek supplements may stimulate the uterus/affect bleeding — avoid high-dose use.",
+    "licorice": "Liquorice can raise BP and lower potassium; large amounts linked to preterm birth — limit/avoid.",
+    "liquorice": "Liquorice can raise BP and lower potassium; large amounts linked to preterm birth — limit/avoid.",
+}
+HERB_BLEEDING = ["ginkgo", "garlic supplement", "aged garlic", "ginseng", "ginger supplement"]
+BLEEDING_DRUGS = {"warfarin", "aspirin", "ibuprofen", "naproxen"}
+SSRIS = {"sertraline", "fluoxetine", "escitalopram", "citalopram", "paroxetine"}
+
+
+def apply_herb_food_rules(name: str, entry: Optional[dict], herbs: list,
+                          foods: list, current_meds: list) -> list:
+    """Educational herb-drug / food-drug prototype rules (not exhaustive)."""
+    warns = []
+    low = name.lower()
+    herb_text = " ; ".join(str(h).lower() for h in herbs or [])
+    all_text = low + " " + " ".join(str(m).lower() for m in current_meds or [])
+    classes_text = str((entry or {}).get("classes", "")).lower()
+    for key, text in HERB_AVOID.items():
+        if key in herb_text:
+            warns.append(text)
+    if any(k in herb_text for k in ("st john", "st. john", "hypericum")):
+        if any(s in all_text for s in SSRIS):
+            warns.append("St John's wort + SSRI: serotonin-toxicity and CYP-induction risk — do not combine unsupervised.")
+        elif "warfarin" in all_text:
+            warns.append("St John's wort lowers warfarin effect — avoid unless INR-supervised.")
+        else:
+            warns.append("St John's wort induces CYP3A4/2C9 and lowers levels of many medicines — disclose to clinician/pharmacist.")
+    if any(h in herb_text for h in HERB_BLEEDING) and any(d in all_text for d in BLEEDING_DRUGS):
+        warns.append("Bleeding-risk herb (ginkgo/garlic/ginseng/concentrated ginger) + warfarin/NSAID/aspirin may increase bleeding — discuss first.")
+    food_set = {str(f).lower() for f in foods or []}
+    if "grapefruit" in food_set and (low in {"simvastatin", "atorvastatin"} or "statin" in classes_text):
+        warns.append("Grapefruit blocks gut CYP3A4 and can sharply raise statin levels — avoid with these statins.")
+    if "alcohol" in food_set:
+        if low in {"paracetamol", "acetaminophen"}:
+            warns.append("Alcohol + paracetamol increases liver-injury risk (and alcohol is best avoided in pregnancy).")
+        if low == "metronidazole":
+            warns.append("Alcohol + metronidazole: disulfiram-like reaction — avoid during and 48-72h after per label.")
+        if low in NSAIDS or low == "aspirin":
+            warns.append("Alcohol + NSAID/aspirin increases stomach-bleeding risk.")
+    if "vitamin-k" in food_set and "warfarin" in all_text:
+        warns.append("Vitamin-K foods oppose warfarin — keep intake consistent; tell the anticoagulant clinician about diet changes.")
+    if "cranberry" in food_set and "warfarin" in all_text:
+        warns.append("Cranberry juice: case reports of raised INR on warfarin — monitor/discuss.")
+    if food_set & {"calcium-milk", "iron"}:
+        if low == "levothyroxine":
+            warns.append("Levothyroxine: separate from calcium/iron/antacids by >=4h (empty stomach with water).")
+        if low in {"doxycycline", "tetracycline", "ciprofloxacin"}:
+            warns.append("Calcium/iron/dairy chelate this antibiotic — separate by 2-3h per label.")
+        if low == "ferrous sulfate":
+            warns.append("Tea/coffee/calcium near iron lowers absorption — spacing helps per ANC advice.")
+    if "soy" in food_set and low == "levothyroxine":
+        warns.append("Soy can reduce levothyroxine absorption — keep timing consistent, separate by hours.")
+    if "coffee-tea" in food_set and low in {"ferrous sulfate", "levothyroxine"}:
+        warns.append("Coffee/tea near the dose reduces absorption of iron/levothyroxine — separate per label.")
+    if "licorice" in food_set and "licorice" not in herb_text and "liquorice" not in herb_text:
+        warns.append("Liquorice can raise BP/lower potassium — limit/avoid, especially with hypertension or BP medicines.")
+    return warns
+
+
+def action_sentence(category: str) -> str:
+    return {
+        "A": "Historical category A (no risk demonstrated in adequate human studies) — still confirm with your clinician.",
+        "B": "Historical category B (no proven risk in humans; animal data reassuring or risk not confirmed) — confirm dose/duration with a clinician.",
+        "C": "Historical category C — risks cannot be ruled out; use only if the expected benefit outweighs risk. Talk to your doctor/pharmacist first.",
+        "D": "Historical category D — positive evidence of fetal risk; avoid unless a specialist judges benefit > risk. Do not stop prescribed therapy abruptly.",
+        "X": "Historical category X — contraindicated in pregnancy. Do not use; contact a clinician urgently if you already took it.",
+        "UNKNOWN": "Cannot assess this medicine from available data — ask your clinician or pharmacist before use.",
+    }.get(category, "Cannot assess — ask your clinician or pharmacist.")
+
+
+# ---------------------------------------------------------------- schemas --
+class CheckRequest(BaseModel):
+    drug_name: str = Field(..., examples=["paracetamol"])
+    gestational_weeks: Optional[float] = Field(None, ge=0, le=45)
+    dose: Optional[str] = None
+    conditions: list = []
+    current_medications: list = []
+    herbs: list = Field([], description="Herbal/supplement products, e.g. ['ginger supplement']")
+    foods: list = Field([], description="Food/drink flags: grapefruit, alcohol, vitamin-k, calcium-milk, iron, soy, licorice, cranberry, coffee-tea")
+
+
+class ReminderIn(BaseModel):
+    mother_name: Optional[str] = None
+    phone: str = Field(..., description="International format, e.g. +2348012345678")
+    channel: str = Field("whatsapp", description="whatsapp | sms")
+    visits: list = Field([], description="ISO dates/datetimes of antenatal visits")
+    vaccines: list = Field([], description="[{name, due_date, given}]")
+    facility: Optional[str] = None
+    hcp_name: Optional[str] = None
+
+
+REMINDERS: dict = {}
+
+
+def ml_predict(name: str):
+    """Return (category, confidence, source) or (None, None, reason)."""
+    if MODEL is None:
+        return None, None, "ml_unavailable"
+    try:
+        if hasattr(MODEL, "predict_proba"):
+            proba = MODEL.predict_proba([name])[0]
+            import numpy as np
+
+            classes = [str(c) for c in MODEL.classes_]
+            order = np.argsort(proba)[::-1]
+            top = int(order[0])
+            conf = float(proba[top])
+            p_dx = sum(float(proba[classes.index(c)]) for c in ("D", "X") if c in classes)
+            pred = classes[top]
+            if conf < ABSTAIN_THRESHOLD:
+                return None, conf, f"abstain_low_confidence(p_dx={p_dx:.2f})"
+            if pred in {"A", "B"} and p_dx > DX_ESCALATION:
+                return None, conf, f"abstain_dx_risk(p_dx={p_dx:.2f})"
+            return pred, conf, "ml_fallback"
+        return str(MODEL.predict([name])[0]), None, "ml_fallback_no_proba"
+    except Exception as exc:  # demo resilience
+        return None, None, f"ml_error:{exc}"
+
+
+# ------------------------------------------------------------------ routes --
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_loaded": MODEL is not None,
+            "lookup_drugs": len(LOOKUP), "disclaimer": DISCLAIMER}
+
+
+@app.post("/check")
+def check(req: CheckRequest):
+    name = req.drug_name.strip().lower()
+    entry = LOOKUP.get(name)
+    source = "lookup"
+    category = None
+    confidence = None
+    note = None
+    if entry:
+        category = str(entry.get("category", "UNKNOWN"))
+        note = entry.get("category_note") or entry.get("note")
+        confidence = 1.0
+    else:
+        category, confidence, why = ml_predict(req.drug_name)
+        source = f"ml:{why}"
+        if category is None:
+            category = "UNKNOWN"
+    warnings = apply_rules(name, entry, req.gestational_weeks,
+                           req.conditions, req.current_medications)
+    warnings += apply_herb_food_rules(name, entry, req.herbs, req.foods,
+                                      req.current_medications)
+    return {
+        "drug": req.drug_name,
+        "category": category,
+        "action": action_sentence(category if category in "ABCDX" else "UNKNOWN"),
+        "source": source,
+        "confidence": confidence,
+        "trimester": trimester_of(req.gestational_weeks) if req.gestational_weeks is not None else None,
+        "warnings": warnings,
+        "note": note,
+        "classes": (entry or {}).get("classes"),
+        "rx_otc": (entry or {}).get("rx_otc"),
+        "disclaimer": DISCLAIMER,
+    }
+
+
+@app.post("/reminders")
+def create_reminder(body: ReminderIn):
+    rid = uuid.uuid4().hex[:10]
+    REMINDERS[rid] = {**body.model_dump(), "id": rid,
+                      "created_at": datetime.utcnow().isoformat()}
+    return REMINDERS[rid]
+
+
+@app.get("/reminders/{rid}")
+def get_reminder(rid: str):
+    if rid not in REMINDERS:
+        raise HTTPException(404, "reminder not found")
+    return REMINDERS[rid]
+
+
+def _reminder_text(r: dict) -> str:
+    lines = ["PregSafe AI reminder"]
+    lines.append(f"Hello {r.get('mother_name') or 'expectant mother'},")
+    if r.get("visits"):
+        lines.append("Your antenatal care visits: " + ", ".join(str(v) for v in r["visits"]))
+    for v in r.get("vaccines") or []:
+        if isinstance(v, dict) and not v.get("given"):
+            lines.append(f"Vaccine due ({v.get('name')}): {v.get('due_date')}")
+    if r.get("facility"):
+        lines.append(f"Facility: {r['facility']}")
+    lines.append("Please confirm with your care team. Demo message — not medical advice.")
+    return "\n".join(lines)
+
+
+@app.post("/reminders/{rid}/send")
+def send_reminder(rid: str):
+    """Send via Twilio if configured; otherwise 503 (demo mode)."""
+    if rid not in REMINDERS:
+        raise HTTPException(404, "reminder not found")
+    r = REMINDERS[rid]
+    sid = os.getenv("TWILIO_ACCOUNT_SID")
+    token = os.getenv("TWILIO_AUTH_TOKEN")
+    whatsapp_from = os.getenv("TWILIO_WHATSAPP_FROM")  # e.g. whatsapp:+14155238886
+    sms_from = os.getenv("TWILIO_SMS_FROM")
+    if not (sid and token and (whatsapp_from or sms_from)):
+        raise HTTPException(
+            503,
+            "Demo mode: messaging not configured. Set TWILIO_ACCOUNT_SID, "
+            "TWILIO_AUTH_TOKEN and TWILIO_WHATSAPP_FROM/TWILIO_SMS_FROM, or use "
+            "the prototype's wa.me / sms: buttons.",
+        )
+    from twilio.rest import Client  # optional dependency
+
+    client = Client(sid, token)
+    to = r["phone"]
+    if r.get("channel") == "whatsapp" and whatsapp_from:
+        msg = client.messages.create(
+            from_=whatsapp_from, to=f"whatsapp:{to}" if not to.startswith("whatsapp:") else to,
+            body=_reminder_text(r))
+    else:
+        msg = client.messages.create(from_=sms_from, to=to, body=_reminder_text(r))
+    return {"id": rid, "sid": msg.sid, "status": msg.status}

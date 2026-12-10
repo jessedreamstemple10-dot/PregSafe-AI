@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PregSafe AI — Demo Landing Page</title>
+<!--
+  PregSafe AI landing page (self-contained, no build step).
+  URL CONFIG — after deploying publicly, update the three URLs below
+  (and streamlit_app/config.py), then re-run: python tools/generate_qr.py
+    Static prototype : http://10.0.8.119:8000/prototype/index.html
+    Streamlit demo   : http://10.0.8.119:8501
+    This landing page: http://10.0.8.119:8000/landing/index.html
+  LAN URLs work immediately on the presenter's Wi-Fi. Public deployment
+  steps: docs/DEPLOYMENT.md (GitHub Pages + Streamlit Community Cloud).
+-->
+<style>
+  :root{
+    --teal:#0f766e; --teal-dark:#115e59; --plum:#6d28d9; --ink:#13202a;
+    --muted:#5b6b76; --line:#dce5ea; --bg:#f4f8f9; --card:#ffffff;
+    --amber:#b45309; --red:#b91c1c; --green:#15803d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--teal-dark),var(--teal) 55%,var(--plum));color:#fff;padding:28px 20px 22px}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+  h1{margin:0;font-size:clamp(1.6rem,4vw,2.3rem)}
+  .tagline{margin:6px 0 0;opacity:.92}
+  .badge-demo{display:inline-block;margin-top:10px;background:#fff;color:var(--teal-dark);font-weight:700;font-size:.8rem;padding:4px 10px;border-radius:999px}
+  main{padding:24px 0 8px}
+  .safety{background:#fff7e6;border:1px solid #f0d48a;border-left:6px solid var(--amber);border-radius:12px;padding:14px 16px;margin:0 0 22px}
+  .safety strong{color:var(--amber)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px rgba(19,32,42,.06)}
+  .card h2{margin:0 0 6px;font-size:1.25rem}
+  .card p{color:var(--muted);margin:0 0 12px}
+  .qr{display:block;margin:10px auto;width:min(260px,80%);height:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .url{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;text-align:center}
+  .btn{display:inline-block;margin-top:12px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px}
+  .btn.plum{background:var(--plum)}
+  .btn:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+  .center{text-align:center}
+  .scan-note{text-align:center;color:var(--muted);font-size:.9rem;margin-top:8px}
+  section.block{margin-top:26px}
+  .steps li{margin:6px 0}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:12px}
+  summary{cursor:pointer;font-weight:700}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.88em}
+  footer{color:var(--muted);font-size:.88rem;padding:26px 0 40px}
+  .mini-qr{width:150px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">PS</div>
+      <div>
+        <h1>PregSafe AI</h1>
+        <p class="tagline">Is this medicine lower-risk, caution, or avoid in pregnancy? Check by name or scan — adjusted for gestational age, conditions, other medicines, herbs and foods.</p>
+        <span class="badge-demo">DEMO / PROTOTYPE — FOR PRESENTATION &amp; EDUCATION</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="safety" role="note">
+    <strong>Safety first:</strong> educational demo only — <strong>not medical advice</strong>.
+    Historical FDA letter categories (A/B/C/D/X) were removed in 2015 and replaced by narrative
+    labelling (PLLR). Always confirm with the current drug label and a doctor/pharmacist.
+    Unknown drug ⇒ “Cannot assess”, never guessed safe.
+  </div>
+
+  <div class="grid">
+    <article class="card center">
+      <h2>Frontend 1 · Static Prototype</h2>
+      <p>Instant-load web demo (works offline from a file). Best for a quick live check on any phone/laptop.</p>
+      <img class="qr" src="qr-static.png" alt="QR code for the static prototype demo">
+      <div class="url">http://10.0.8.119:8000/prototype/index.html</div>
+      <a class="btn" href="http://10.0.8.119:8000/prototype/index.html">Open static prototype</a>
+      <p class="scan-note">Scan with your phone camera on the same Wi-Fi.</p>
+    </article>
+
+    <article class="card center">
+      <h2>Frontend 2 · Streamlit Demo</h2>
+      <p>Presentation-friendly Python app: same checks, PLLR-score explainer, scan and ANC/vaccine reminders (Td + Tdap).</p>
+      <img class="qr" src="qr-streamlit.png" alt="QR code for the Streamlit demo">
+      <div class="url">http://10.0.8.119:8501</div>
+      <a class="btn plum" href="http://10.0.8.119:8501">Open Streamlit demo</a>
+      <p class="scan-note">Scan with your phone camera on the same Wi-Fi.</p>
+    </article>
+  </div>
+
+  <section class="block card">
+    <h2>60-second presenter script</h2>
+    <ol class="steps">
+      <li>“PregSafe helps a mother check a medicine in pregnancy — it never replaces her clinician.”</li>
+      <li>Open <strong>Static Prototype</strong> (QR 1). Check <strong>Ibuprofen at 24 weeks</strong> with <strong>Lisinopril</strong> listed → trimester + interaction warnings.</li>
+      <li>Check <strong>Isotretinoin</strong> → Category X contraindicated. Then an unknown drug → “Cannot assess”.</li>
+      <li>Add a herb (<em>St John’s wort</em>) or food flag (grapefruit, calcium timing) to show herb/food cautions.</li>
+      <li>Open <strong>Streamlit</strong> (QR 2) → About tab: PLLR-derived score explainer; Reminders tab: build ANC + Td/Tdap schedule → WhatsApp/SMS/calendar.</li>
+      <li>Close on safety: historical letters, current label + clinician/pharmacist always win.</li>
+    </ol>
+  </section>
+
+  <section class="block">
+    <details>
+      <summary>Share this landing page itself (QR)</summary>
+      <p class="center">
+        <img class="qr mini-qr" src="qr-landing.png" alt="QR code for this landing page">
+        <br><code>http://10.0.8.119:8000/landing/index.html</code>
+      </p>
+    </details>
+    <details>
+      <summary>Deploy publicly (free) — then regenerate QR codes</summary>
+      <p>Full steps in <code>docs/DEPLOYMENT.md</code>. In short:</p>
+      <ol class="steps">
+        <li>Push the <code>PregSafe-AI</code> folder to a GitHub repo.</li>
+        <li><strong>Static frontend + this landing page:</strong> GitHub repo <em>Settings → Pages → deploy from branch</em> (or Netlify drop of the folder). URL looks like <code>https://&lt;you&gt;.github.io/pregsafe-ai/…</code></li>
+        <li><strong>Streamlit frontend:</strong> share.streamlit.app → New app → pick repo → set main file <code>streamlit_app/app.py</code>. URL looks like <code>https://&lt;your-app&gt;.streamlit.app</code></li>
+        <li>Update the URLs in <code>streamlit_app/config.py</code> and this file, then run <code>python tools/generate_qr.py</code> to rebuild all QR PNGs.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Run locally right now</summary>
+      <ol class="steps">
+        <li>Static + landing: <code>python -m http.server 8000</code> from the <code>PregSafe-AI</code> folder → <code>http://&lt;your-IP&gt;:8000/landing/index.html</code></li>
+        <li>Streamlit: <code>pip install -r streamlit_app/requirements.txt</code> then <code>streamlit run streamlit_app/app.py</code> → <code>http://localhost:8501</code></li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap">
+  PregSafe AI prototype · Drug data derived from Kaggle “Drugs, Side Effects and Medical Condition”
+  (drugs.com-based historical FDA categories) — verify every entry against the current label (PLLR narrative).
+  Reminders in the demos open the user’s WhatsApp/SMS app; no health data is sent to a server.
+</footer>
+</body>
+</html>

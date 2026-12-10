@@ -1,0 +1,1466 @@
+[
+ {
+  "name": "Levothyroxine",
+  "generic": "levothyroxine",
+  "brands": [
+   "Synthroid",
+   "Levoxyl",
+   "Euthyrox",
+   "Eltroxin"
+  ],
+  "category": "A",
+  "categoryNote": "Historical FDA category A in dataset. Thyroid hormone replacement; dose often needs increase in pregnancy — confirm with clinician and TSH monitoring.",
+  "rx_otc": "Rx",
+  "classes": [
+   "thyroid hormone"
+  ],
+  "note": "Synthetic T4 converted to T3 in tissues. Narrow therapeutic index; take on empty stomach, separate from iron/calcium by several hours.",
+  "trimester": [
+   "T1: Requirements may rise early in pregnancy; monitor TSH.",
+   "T2/T3: Continue monitoring; untreated hypothyroidism carries pregnancy risks."
+  ],
+  "avoidIf": [
+   "heart"
+  ],
+  "interactions": [
+   "iron",
+   "calcium",
+   "ferrous sulfate",
+   "warfarin"
+  ]
+ },
+ {
+  "name": "Folic acid",
+  "generic": "folic acid",
+  "brands": [
+   "Folvite",
+   "Folicare",
+   "Prenatal vitamin (folate)"
+  ],
+  "category": "A",
+  "categoryNote": "Historical category A; listed as supplement in dataset. Recommended before conception and in early pregnancy to reduce neural tube defect risk — confirm dose with clinician.",
+  "rx_otc": "OTC / supplement",
+  "classes": [
+   "vitamin B9",
+   "supplement"
+  ],
+  "note": "Water-soluble vitamin needed for DNA synthesis and cell division. Spent as folate; excess is excreted. Higher doses only as advised for high-risk patients.",
+  "trimester": [
+   "T1: Most important for neural tube closure (first 28 days, often before pregnancy is recognised).",
+   "T2/T3: Usually continued as part of prenatal supplementation as advised."
+  ],
+  "avoidIf": [],
+  "interactions": [
+   "methotrexate",
+   "phenytoin",
+   "trimethoprim"
+  ]
+ },
+ {
+  "name": "Amoxicillin",
+  "generic": "amoxicillin",
+  "brands": [
+   "Amoxil",
+   "Augmentin (co-amoxiclav)",
+   "Trimox"
+  ],
+  "category": "B",
+  "categoryNote": "Historical FDA category B in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "penicillin antibiotic",
+   "beta-lactam"
+  ],
+  "note": "Widely used penicillin antibiotic; kills bacteria by blocking cell-wall building. Oral absorption is good; partly cleared by kidneys.",
+  "trimester": [
+   "Generally considered usable in any trimester when indicated — confirm indication and allergy history."
+  ],
+  "avoidIf": [
+   "kidney",
+   "liver"
+  ],
+  "interactions": [
+   "warfarin",
+   "methotrexate",
+   "allopurinol"
+  ]
+ },
+ {
+  "name": "Azithromycin",
+  "generic": "azithromycin",
+  "brands": [
+   "Zithromax",
+   "Z-pack"
+  ],
+  "category": "B",
+  "categoryNote": "Historical FDA category B in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "macrolide antibiotic"
+  ],
+  "note": "Macrolide antibiotic that blocks bacterial protein production. Long tissue half-life; taken for a few days for many infections.",
+  "trimester": [
+   "Use when indicated; benefit of treating infection usually outweighs historical B risk."
+  ],
+  "avoidIf": [
+   "liver",
+   "heart"
+  ],
+  "interactions": [
+   "warfarin",
+   "amiodarone",
+   "antacids"
+  ]
+ },
+ {
+  "name": "Cephalexin",
+  "generic": "cephalexin",
+  "brands": [
+   "Keflex",
+   "Cefalexin"
+  ],
+  "category": "B",
+  "categoryNote": "Historical FDA category B in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "cephalosporin antibiotic",
+   "beta-lactam"
+  ],
+  "note": "First-generation cephalosporin; blocks bacterial cell-wall creation. Cleared mainly by kidneys, so dose may change with kidney function.",
+  "trimester": [
+   "Commonly used in pregnancy for urinary and other infections when indicated."
+  ],
+  "avoidIf": [
+   "kidney"
+  ],
+  "interactions": [
+   "warfarin",
+   "metformin",
+   "probenecid"
+  ]
+ },
+ {
+  "name": "Enoxaparin",
+  "generic": "enoxaparin",
+  "brands": [
+   "Lovenox",
+   "Clexane"
+  ],
+  "category": "B",
+  "categoryNote": "Historical FDA category B in dataset. Low-molecular-weight heparin; does not cross placenta appreciably.",
+  "rx_otc": "Rx (injection)",
+  "classes": [
+   "anticoagulant",
+   "heparin"
+  ],
+  "note": "Blood thinner injection that boosts antithrombin to block clotting factor Xa. Large molecule, so placental transfer is minimal; cleared by kidneys.",
+  "trimester": [
+   "Often preferred anticoagulant in pregnancy over warfarin, but only on specialist advice with monitoring."
+  ],
+  "avoidIf": [
+   "kidney",
+   "hypertension"
+  ],
+  "interactions": [
+   "warfarin",
+   "aspirin",
+   "ibuprofen",
+   "naproxen",
+   "heparin"
+  ]
+ },
+ {
+  "name": "Famotidine",
+  "generic": "famotidine",
+  "brands": [
+   "Pepcid",
+   "Zantac 360 (famotidine)"
+  ],
+  "category": "B",
+  "categoryNote": "Historical FDA category B in dataset.",
+  "rx_otc": "OTC / Rx",
+  "classes": [
+   "H2 blocker",
+   "acid reducer"
+  ],
+  "note": "Blocks histamine H2 receptors in the stomach to cut acid production. Mostly excreted unchanged by kidneys.",
+  "trimester": [
+   "Reflux is common in pregnancy; usually used when lifestyle measures are not enough and clinician agrees."
+  ],
+  "avoidIf": [
+   "kidney"
+  ],
+  "interactions": [
+   "cetirizine",
+   "itraconazole",
+   "ketoconazole"
+  ]
+ },
+ {
+  "name": "Metoclopramide",
+  "generic": "metoclopramide",
+  "brands": [
+   "Reglan",
+   "Maxolon"
+  ],
+  "category": "B",
+  "categoryNote": "Historical FDA category B in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "antiemetic",
+   "prokinetic",
+   "dopamine antagonist"
+  ],
+  "note": "Blocks dopamine receptors to reduce nausea and speed stomach emptying. Can cause sedating or movement side effects, especially at higher/prolonged doses.",
+  "trimester": [
+   "Sometimes used for nausea/vomiting in pregnancy when benefits outweigh risks; short courses preferred — ask clinician."
+  ],
+  "avoidIf": [
+   "epilepsy"
+  ],
+  "interactions": [
+   "sedating antihistamines",
+   "diphenhydramine",
+   "alcohol",
+   "tramadol"
+  ]
+ },
+ {
+  "name": "Loratadine",
+  "generic": "loratadine",
+  "brands": [
+   "Claritin",
+   "Clarityne"
+  ],
+  "category": "B*",
+  "categoryNote": "B* : historical category B in dataset, asterisk as shown there. Second-generation antihistamine.",
+  "rx_otc": "OTC",
+  "classes": [
+   "antihistamine",
+   "H1 blocker"
+  ],
+  "note": "Non-sedating antihistamine blocking H1 receptors; converted in liver to desloratadine. Less drowsiness than older antihistamines.",
+  "trimester": [
+   "Often preferred for allergy in pregnancy among antihistamines — confirm with pharmacist/clinician."
+  ],
+  "avoidIf": [
+   "liver"
+  ],
+  "interactions": [
+   "erythromycin",
+   "ketoconazole",
+   "grapefruit"
+  ]
+ },
+ {
+  "name": "Cetirizine",
+  "generic": "cetirizine",
+  "brands": [
+   "Zyrtec",
+   "Reactine"
+  ],
+  "category": "B*",
+  "categoryNote": "B* : historical category B in dataset. Second-generation antihistamine.",
+  "rx_otc": "OTC",
+  "classes": [
+   "antihistamine",
+   "H1 blocker"
+  ],
+  "note": "Blocks H1 histamine receptors with low sedation at standard doses. Mostly excreted unchanged via kidneys.",
+  "trimester": [
+   "Commonly used for allergy/rhinitis in pregnancy when needed — confirm dose with clinician."
+  ],
+  "avoidIf": [
+   "kidney"
+  ],
+  "interactions": [
+   "diphenhydramine",
+   "alcohol",
+   "sedatives",
+   "theophylline"
+  ]
+ },
+ {
+  "name": "Diphenhydramine",
+  "generic": "diphenhydramine",
+  "brands": [
+   "Benadryl",
+   "Sominex",
+   "Nytol"
+  ],
+  "category": "B*",
+  "categoryNote": "B* : historical category B in dataset. First-generation (sedating) antihistamine.",
+  "rx_otc": "OTC",
+  "classes": [
+   "antihistamine",
+   "H1 blocker",
+   "sedating"
+  ],
+  "note": "Sedating H1 antihistamine that also blocks muscarinic receptors. Metabolised in liver; causes drowsiness and dry mouth.",
+  "trimester": [
+   "Occasional short-term use may be advised, but sedation and anticholinergic effects mean confirm first, especially near term."
+  ],
+  "avoidIf": [
+   "asthma",
+   "heart",
+   "liver"
+  ],
+  "interactions": [
+   "cetirizine",
+   "loratadine",
+   "alcohol",
+   "metoclopramide",
+   "sedatives",
+   "tramadol"
+  ]
+ },
+ {
+  "name": "Acetaminophen / Paracetamol",
+  "generic": "paracetamol",
+  "brands": [
+   "Tylenol",
+   "Panadol",
+   "Dolo 650",
+   "Calpol",
+   "Emzor Paracetamol"
+  ],
+  "category": "B*",
+  "categoryNote": "B* : single-ingredient historical B in dataset; combination products in dataset conflict. Use lowest effective dose for shortest duration. Note: generic also listed as acetaminophen.",
+  "rx_otc": "OTC",
+  "classes": [
+   "analgesic",
+   "antipyretic"
+  ],
+  "note": "Pain/fever reducer acting mainly in the brain; gentle on stomach. Metabolised in liver — excess dose can injure liver, especially with alcohol or liver disease.",
+  "trimester": [
+   "Often first choice for pain/fever in pregnancy at lowest effective dose — confirm dose/duration with clinician/pharmacist. Avoid combination cold products without checking ingredients."
+  ],
+  "avoidIf": [
+   "liver"
+  ],
+  "interactions": [
+   "warfarin",
+   "alcohol",
+   "isoniazid",
+   "carbamazepine"
+  ]
+ },
+ {
+  "name": "Sertraline",
+  "generic": "sertraline",
+  "brands": [
+   "Zoloft",
+   "Lustral"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "SSRI",
+   "antidepressant"
+  ],
+  "note": "SSRI that blocks serotonin reuptake. Long half-life via liver metabolism. Do not stop abruptly in pregnancy without psychiatric advice.",
+  "trimester": [
+   "T3: Newborn adaptation effects possible after late exposure — clinician should plan monitoring.",
+   "Any trimester: Untreated depression also carries risks; decisions are individual."
+  ],
+  "avoidIf": [
+   "liver",
+   "heart",
+   "epilepsy"
+  ],
+  "interactions": [
+   "fluoxetine",
+   "escitalopram",
+   "warfarin",
+   "aspirin",
+   "ibuprofen",
+   "trazodone",
+   "tramadol"
+  ]
+ },
+ {
+  "name": "Fluoxetine",
+  "generic": "fluoxetine",
+  "brands": [
+   "Prozac",
+   "Sarafem"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "SSRI",
+   "antidepressant"
+  ],
+  "note": "SSRI with a very long half-life and active metabolite; liver metabolised. Stays in body for weeks after stopping.",
+  "trimester": [
+   "T3: Newborn adaptation effects reported with SSRIs — delivery planning with clinician.",
+   "Continue vs switch decisions need specialist input; do not stop suddenly."
+  ],
+  "avoidIf": [
+   "liver",
+   "epilepsy",
+   "heart"
+  ],
+  "interactions": [
+   "sertraline",
+   "escitalopram",
+   "warfarin",
+   "phenytoin",
+   "carbamazepine",
+   "tramadol"
+  ]
+ },
+ {
+  "name": "Escitalopram",
+  "generic": "escitalopram",
+  "brands": [
+   "Lexapro",
+   "Cipralex"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "SSRI",
+   "antidepressant"
+  ],
+  "note": "SSRI blocking serotonin reuptake; liver metabolised (CYP2C19). Need taper to stop.",
+  "trimester": [
+   "T3: Possible newborn adaptation symptoms — inform obstetric/newborn team."
+  ],
+  "avoidIf": [
+   "liver",
+   "heart",
+   "epilepsy"
+  ],
+  "interactions": [
+   "sertraline",
+   "fluoxetine",
+   "warfarin",
+   "cimetidine",
+   "omeprazole"
+  ]
+ },
+ {
+  "name": "Gabapentin",
+  "generic": "gabapentin",
+  "brands": [
+   "Neurontin",
+   "Gralise"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "gabapentinoid",
+   "anticonvulsant",
+   "neuropathic pain"
+  ],
+  "note": "Binds calcium channels reducing nerve excitability/pain signalling. Cleared unchanged by kidneys; sedating.",
+  "trimester": [
+   "Pregnancy data limited; indication (epilepsy/pain) matters — specialist review essential, do not stop abruptly."
+  ],
+  "avoidIf": [
+   "kidney",
+   "epilepsy"
+  ],
+  "interactions": [
+   "pregabalin",
+   "alcohol",
+   "morphine",
+   "sedatives"
+  ]
+ },
+ {
+  "name": "Pregabalin",
+  "generic": "pregabalin",
+  "brands": [
+   "Lyrica"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "gabapentinoid",
+   "anticonvulsant"
+  ],
+  "note": "Binds alpha2-delta calcium channels. Kidney-cleared, sedating, misuse potential. Taper to stop.",
+  "trimester": [
+   "Limited pregnancy data — specialist advice required; do not stop abruptly if used for epilepsy."
+  ],
+  "avoidIf": [
+   "kidney",
+   "epilepsy",
+   "heart"
+  ],
+  "interactions": [
+   "gabapentin",
+   "alcohol",
+   "sedatives",
+   "morphine"
+  ]
+ },
+ {
+  "name": "Lamotrigine",
+  "generic": "lamotrigine",
+  "brands": [
+   "Lamictal"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "anticonvulsant",
+   "mood stabiliser"
+  ],
+  "note": "Blocks sodium channels calming nerve firing; glucuronidated in liver. Clearance rises in pregnancy, levels fall — monitoring common.",
+  "trimester": [
+   "T1: Folic acid discussion important for people on anticonvulsants.",
+   "T2/T3: Blood levels may drop as pregnancy advances; postpartum dose/toxicity review needed."
+  ],
+  "avoidIf": [
+   "epilepsy",
+   "liver"
+  ],
+  "interactions": [
+   "valproic acid",
+   "carbamazepine",
+   "phenytoin",
+   "combined oral contraceptive"
+  ]
+ },
+ {
+  "name": "Levetiracetam",
+  "generic": "levetiracetam",
+  "brands": [
+   "Keppra"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "Rx",
+  "classes": [
+   "anticonvulsant"
+  ],
+  "note": "Binds synaptic vesicle protein SV2A modulating neurotransmitter release. Mostly kidney-cleared, low interaction profile.",
+  "trimester": [
+   "Often considered among preferred options in pregnancy for epilepsy, but still C historically — specialist individualisation essential."
+  ],
+  "avoidIf": [
+   "epilepsy",
+   "kidney"
+  ],
+  "interactions": [
+   "carbamazepine",
+   "phenytoin",
+   "valproic acid"
+  ]
+ },
+ {
+  "name": "Ciprofloxacin",
+  "generic": "ciprofloxacin",
+  "brands": [
+   "Cipro",
+   "Ciloxan"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset. Fluoroquinolones generally avoided in pregnancy if alternatives exist due to cartilage concerns in animals.",
+  "rx_otc": "Rx",
+  "classes": [
+   "fluoroquinolone antibiotic"
+  ],
+  "note": "Blocks bacterial DNA enzymes. Absorbs poorly with iron/calcium/antacids. Kidney-cleared.",
+  "trimester": [
+   "Avoid if safer alternative available at any trimester — clinician decision."
+  ],
+  "avoidIf": [
+   "kidney",
+   "epilepsy",
+   "heart"
+  ],
+  "interactions": [
+   "theophylline",
+   "warfarin",
+   "iron",
+   "calcium",
+   "antacids",
+   "tizanidine"
+  ]
+ },
+ {
+  "name": "Omeprazole",
+  "generic": "omeprazole",
+  "brands": [
+   "Prilosec",
+   "Losec",
+   "Zegerid"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset.",
+  "rx_otc": "OTC / Rx",
+  "classes": [
+   "proton pump inhibitor",
+   "acid reducer"
+  ],
+  "note": "Irreversibly blocks stomach proton pump for 24-48h acid suppression. Liver metabolised; affects absorption of some drugs.",
+  "trimester": [
+   "Reflux common in pregnancy; use when indicated at lowest effective dose — confirm with clinician."
+  ],
+  "avoidIf": [
+   "liver"
+  ],
+  "interactions": [
+   "clopidogrel",
+   "phenytoin",
+   "diazepam",
+   "iron",
+   "escitalopram",
+   "fluoxetine"
+  ]
+ },
+ {
+  "name": "Labetalol",
+  "generic": "labetalol",
+  "brands": [
+   "Trandate",
+   "Normodyne"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset. Beta-blocker commonly used for hypertension in pregnancy, with monitoring.",
+  "rx_otc": "Rx",
+  "classes": [
+   "beta blocker",
+   "antihypertensive"
+  ],
+  "note": "Blocks beta receptors and alpha receptors lowering heart rate and blood pressure. Liver metabolised.",
+  "trimester": [
+   "T3: Babies exposed near delivery may need monitoring for low heart rate / low blood sugar.",
+   "Do not stop abruptly."
+  ],
+  "avoidIf": [
+   "asthma",
+   "heart",
+   "diabetes",
+   "liver"
+  ],
+  "interactions": [
+   "insulin glargine",
+   "insulin",
+   "verapamil",
+   "diltiazem",
+   "clonidine"
+  ]
+ },
+ {
+  "name": "Methyldopa",
+  "generic": "methyldopa",
+  "brands": [
+   "Aldomet"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset. Long-used antihypertensive in pregnancy.",
+  "rx_otc": "Rx",
+  "classes": [
+   "antihypertensive",
+   "alpha agonist"
+  ],
+  "note": "Converted to a false neurotransmitter that reduces sympathetic outflow. Kidney-cleared; can cause positive Coombs and sedation.",
+  "trimester": [
+   "Long track record in pregnancy hypertension — clinician-selected dose and monitoring still required."
+  ],
+  "avoidIf": [
+   "liver",
+   "kidney",
+   "heart"
+  ],
+  "interactions": [
+   "iron",
+   "haloperidol",
+   "beta blocker"
+  ]
+ },
+ {
+  "name": "Prednisone",
+  "generic": "prednisone",
+  "brands": [
+   "Deltasone",
+   "Sterapred"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset. Corticosteroid; dose/duration and indication matter.",
+  "rx_otc": "Rx",
+  "classes": [
+   "corticosteroid",
+   "immunosuppressant"
+  ],
+  "note": "Converted to prednisolone; suppresses inflammation/immunity. Raises blood sugar and blood pressure; taper after prolonged use.",
+  "trimester": [
+   "T1: Small possible oral cleft signal historically discussed — specialist weighing indication.",
+   "Throughout: Monitor BP, glucose, infection risk; do not stop abruptly after long use."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "diabetes",
+   "infection"
+  ],
+  "interactions": [
+   "insulin glargine",
+   "insulin",
+   "warfarin",
+   "ibuprofen",
+   "naproxen",
+   "aspirin"
+  ]
+ },
+ {
+  "name": "Naproxen",
+  "generic": "naproxen",
+  "brands": [
+   "Aleve",
+   "Naprosyn"
+  ],
+  "category": "C",
+  "categoryNote": "Historical FDA category C in dataset with note: D risk in late pregnancy (NSAID class effect).",
+  "rx_otc": "OTC / Rx",
+  "classes": [
+   "NSAID",
+   "analgesic"
+  ],
+  "note": "NSAID blocks prostaglandin production reducing pain/inflammation. Kidney/liver effects and GI bleeding risk; long half-life.",
+  "trimester": [
+   "T3: D risk — avoid late pregnancy: ductus arteriosus closure, oligohydramnios, bleeding risk. Avoid from 20 weeks unless specialist advises.",
+   "T1/T2: Still confirm; safer alternatives often preferred."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "liver",
+   "heart",
+   "asthma"
+  ],
+  "interactions": [
+   "warfarin",
+   "aspirin",
+   "ibuprofen",
+   "lisinopril",
+   "enalapril",
+   "losartan",
+   "methotrexate",
+   "lithium"
+  ]
+ },
+ {
+  "name": "Insulin glargine",
+  "generic": "insulin glargine",
+  "brands": [
+   "Lantus",
+   "Basaglar",
+   "Toujeo"
+  ],
+  "category": "C",
+  "categoryNote": "Category C in dataset (historical). Insulin itself is not expected to cross placenta appreciably; diabetes control in pregnancy is critical — clinician-managed.",
+  "rx_otc": "Rx (injection)",
+  "classes": [
+   "insulin",
+   "antidiabetic"
+  ],
+  "note": "Long-acting basal insulin analogue given subcutaneously. Dose needs change across pregnancy and postpartum; hypoglycaemia risk especially with beta-blockers masking symptoms.",
+  "trimester": [
+   "T2/T3: Insulin needs often rise with placental hormones.",
+   "Postpartum: Needs fall sharply — hypoglycaemia precautions."
+  ],
+  "avoidIf": [
+   "diabetes",
+   "kidney",
+   "liver"
+  ],
+  "interactions": [
+   "labetalol",
+   "prednisone",
+   "insulin",
+   "beta blocker"
+  ]
+ },
+ {
+  "name": "Ibuprofen",
+  "generic": "ibuprofen",
+  "brands": [
+   "Advil",
+   "Nurofen",
+   "Motrin"
+  ],
+  "category": "C/D",
+  "categoryNote": "Special C/D: C early, avoid at/after 20 weeks and in 3rd trimester (NSAID fetal renal / ductus effects). FDA advises avoiding NSAIDs at 20 weeks or later in pregnancy unless clinician directs.",
+  "rx_otc": "OTC / Rx",
+  "classes": [
+   "NSAID",
+   "analgesic"
+  ],
+  "note": "NSAID blocking prostaglandins. Liver metabolised, kidney effects possible; increases bleeding and BP risk.",
+  "trimester": [
+   "T1: Confirm first; alternatives often preferred.",
+   "T2 (≥20w): Avoid unless specialist advises — risk of low amniotic fluid and fetal kidney problems.",
+   "T3: Avoid — risk of premature ductus closure and bleeding."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "liver",
+   "heart",
+   "asthma"
+  ],
+  "interactions": [
+   "warfarin",
+   "aspirin",
+   "naproxen",
+   "lisinopril",
+   "enalapril",
+   "losartan",
+   "methotrexate",
+   "lithium",
+   "sertraline"
+  ]
+ },
+ {
+  "name": "Aspirin",
+  "generic": "aspirin",
+  "brands": [
+   "Bayer",
+   "Anadin",
+   "Ecotrin (low-dose)"
+  ],
+  "category": "C/D",
+  "categoryNote": "Special: Dose and trimester dependent. High-dose analgesic aspirin differs from low-dose aspirin prescribed in pregnancy for pre-eclampsia prevention — clinician decision only.",
+  "rx_otc": "OTC / Rx (low-dose prescription)",
+  "classes": [
+   "NSAID",
+   "antiplatelet",
+   "salicylate"
+  ],
+  "note": "Irreversibly blocks platelet COX-1 at low dose; analgesic at higher doses. Bleeding risk; kidney effects.",
+  "trimester": [
+   "T3 / high dose: Avoid analgesic doses — bleeding and ductus risks.",
+   "Low-dose prescribed: Only when clinician prescribes for a specific indication; timing/dose matter."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "liver",
+   "asthma",
+   "heart"
+  ],
+  "interactions": [
+   "warfarin",
+   "ibuprofen",
+   "naproxen",
+   "enoxaparin",
+   "heparin",
+   "methotrexate",
+   "sertraline",
+   "fluoxetine"
+  ]
+ },
+ {
+  "name": "Warfarin",
+  "generic": "warfarin",
+  "brands": [
+   "Coumadin",
+   "Jantoven",
+   "Marevan"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D. Known fetal risks; specialist-only decisions, usually switched in pregnancy.",
+  "rx_otc": "Rx",
+  "classes": [
+   "anticoagulant"
+  ],
+  "note": "Vitamin K antagonist anticoagulant; crosses placenta. Narrow therapeutic index, many interactions, needs INR monitoring.",
+  "trimester": [
+   "T1: Congenital malformation risk window — specialist switch usually discussed before/at conception.",
+   "T2/T3: Fetal bleeding risk; delivery planning critical."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "liver",
+   "heart"
+  ],
+  "interactions": [
+   "aspirin",
+   "ibuprofen",
+   "naproxen",
+   "paracetamol",
+   "acetaminophen",
+   "amoxicillin",
+   "azithromycin",
+   "fluoxetine",
+   "sertraline"
+  ]
+ },
+ {
+  "name": "Valproic acid",
+  "generic": "valproic acid",
+  "brands": [
+   "Depakote",
+   "Epilim"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D for epilepsy/mood use; also X for migraine indication. High teratogenic risk — specialist-only, never stop abruptly without neurology advice.",
+  "rx_otc": "Rx",
+  "classes": [
+   "anticonvulsant",
+   "mood stabiliser"
+  ],
+  "note": "Broad-spectrum anticonvulsant raising GABA and blocking sodium channels. Liver metabolised; weight, platelets, liver monitoring.",
+  "trimester": [
+   "T1: Highest malformation / neural tube and neurodevelopmental risk — urgent specialist pre-conception review.",
+   "Throughout: Folic acid and alternatives discussion essential."
+  ],
+  "avoidIf": [
+   "epilepsy",
+   "liver"
+  ],
+  "interactions": [
+   "lamotrigine",
+   "carbamazepine",
+   "phenytoin",
+   "warfarin",
+   "aspirin"
+  ]
+ },
+ {
+  "name": "Carbamazepine",
+  "generic": "carbamazepine",
+  "brands": [
+   "Tegretol",
+   "Carbatrol"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D.",
+  "rx_otc": "Rx",
+  "classes": [
+   "anticonvulsant"
+  ],
+  "note": "Sodium-channel blocker for epilepsy/trigeminal neuralgia. Enzyme inducer lowering levels of many drugs; liver metabolised.",
+  "trimester": [
+   "T1: Malformation risk increased; folic acid and specialist review.",
+   "T3: Newborn vitamin K / bleeding considerations discussed with clinician."
+  ],
+  "avoidIf": [
+   "epilepsy",
+   "liver",
+   "heart"
+  ],
+  "interactions": [
+   "lamotrigine",
+   "valproic acid",
+   "phenytoin",
+   "fluoxetine",
+   "paracetamol"
+  ]
+ },
+ {
+  "name": "Phenytoin",
+  "generic": "phenytoin",
+  "brands": [
+   "Dilantin",
+   "Epanutin"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D.",
+  "rx_otc": "Rx",
+  "classes": [
+   "anticonvulsant"
+  ],
+  "note": "Sodium-channel blocker; nonlinear kinetics, liver metabolised (CYP2C9/19). Many interactions, gum overgrowth.",
+  "trimester": [
+   "T1: Congenital risk — specialist review and folic acid.",
+   "Throughout: Levels fall in pregnancy; monitoring and newborn bleeding considerations."
+  ],
+  "avoidIf": [
+   "epilepsy",
+   "liver",
+   "heart"
+  ],
+  "interactions": [
+   "valproic acid",
+   "carbamazepine",
+   "lamotrigine",
+   "fluoxetine",
+   "omeprazole",
+   "warfarin"
+  ]
+ },
+ {
+  "name": "Lithium",
+  "generic": "lithium",
+  "brands": [
+   "Eskalith",
+   "Lithobid",
+   "Priadel"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D. Cardiac malformation risk signal esp. first trimester; specialist perinatal psychiatry decision.",
+  "rx_otc": "Rx",
+  "classes": [
+   "mood stabiliser",
+   "antimanic"
+  ],
+  "note": "Narrow therapeutic index mood stabiliser; kidney-cleared, levels affected by dehydration, salt, NSAIDs, ACE inhibitors.",
+  "trimester": [
+   "T1: Cardiac risk discussion and fetal anatomy/cardiac scanning as advised.",
+   "T3/delivery: Levels, hydration and newborn monitoring important; postpartum toxicity risk rises."
+  ],
+  "avoidIf": [
+   "kidney",
+   "thyroid",
+   "heart"
+  ],
+  "interactions": [
+   "ibuprofen",
+   "naproxen",
+   "lisinopril",
+   "enalapril",
+   "losartan"
+  ]
+ },
+ {
+  "name": "Lisinopril",
+  "generic": "lisinopril",
+  "brands": [
+   "Zestril",
+   "Prinivil"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D (ACE inhibitor fetopathy from 2nd/3rd trimester). Usually stopped/changed in pregnancy.",
+  "rx_otc": "Rx",
+  "classes": [
+   "ACE inhibitor",
+   "antihypertensive"
+  ],
+  "note": "Blocks angiotensin-converting enzyme lowering BP. Kidney-cleared; affects fetal kidney development later in pregnancy.",
+  "trimester": [
+   "T2/T3: Fetal kidney failure, low fluid, skull ossification risks — avoid; urgent clinician review if exposed.",
+   "T1: Still usually switched early when pregnancy planned/recognised."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "heart",
+   "diabetes"
+  ],
+  "interactions": [
+   "lithium",
+   "ibuprofen",
+   "naproxen",
+   "aspirin",
+   "trimethoprim",
+   "potassium"
+  ]
+ },
+ {
+  "name": "Enalapril",
+  "generic": "enalapril",
+  "brands": [
+   "Vasotec",
+   "Renitec"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D (ACE inhibitor class). See lisinopril note.",
+  "rx_otc": "Rx",
+  "classes": [
+   "ACE inhibitor",
+   "antihypertensive"
+  ],
+  "note": "ACE inhibitor converted to enalaprilat; liver/kidney handling. Late-pregnancy fetal kidney effects are class concern.",
+  "trimester": [
+   "T2/T3: Avoid — fetal renal dysfunction and oligohydramnios risk.",
+   "On recognition of pregnancy: contact prescriber urgently for alternative."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "heart",
+   "diabetes"
+  ],
+  "interactions": [
+   "lithium",
+   "ibuprofen",
+   "naproxen",
+   "trimethoprim"
+  ]
+ },
+ {
+  "name": "Losartan",
+  "generic": "losartan",
+  "brands": [
+   "Cozaar"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D (ARB class, similar fetopathy to ACE inhibitors from 2nd trimester).",
+  "rx_otc": "Rx",
+  "classes": [
+   "ARB",
+   "antihypertensive"
+  ],
+  "note": "Blocks angiotensin II AT1 receptors. Liver metabolised to active metabolite. Late pregnancy fetal kidney/fluid risks.",
+  "trimester": [
+   "T2/T3: Avoid — fetal renal dysfunction, oligohydramnios, growth/skull effects.",
+   "On recognition: urgent prescriber review for pregnancy-safe alternative."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "kidney",
+   "heart",
+   "diabetes",
+   "liver"
+  ],
+  "interactions": [
+   "lithium",
+   "ibuprofen",
+   "naproxen",
+   "trimethoprim"
+  ]
+ },
+ {
+  "name": "Doxycycline",
+  "generic": "doxycycline",
+  "brands": [
+   "Vibramycin",
+   "Doryx"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D (tetracycline class: teeth/bone effects).",
+  "rx_otc": "Rx",
+  "classes": [
+   "tetracycline antibiotic"
+  ],
+  "note": "Blocks bacterial protein synthesis. Chelated by calcium/iron/antacids. Photosensitising; crosses placenta.",
+  "trimester": [
+   "T2/T3: Fetal teeth discolouration and bone growth effects — generally avoided when alternatives exist.",
+   "T1: Also avoid if alternative available."
+  ],
+  "avoidIf": [
+   "liver",
+   "kidney"
+  ],
+  "interactions": [
+   "iron",
+   "calcium",
+   "antacids",
+   "warfarin",
+   "phenytoin"
+  ]
+ },
+ {
+  "name": "Tetracycline",
+  "generic": "tetracycline",
+  "brands": [
+   "Achromycin",
+   "Sumycin"
+  ],
+  "category": "D",
+  "categoryNote": "Historical FDA category D (tetracycline class).",
+  "rx_otc": "Rx",
+  "classes": [
+   "tetracycline antibiotic"
+  ],
+  "note": "Blocks bacterial protein synthesis; chelated by dairy/iron/antacids. Deposits in developing teeth/bones.",
+  "trimester": [
+   "After ~mid-pregnancy: teeth/bone effects — generally avoided.",
+   "Any trimester: choose alternative if available, clinician decision."
+  ],
+  "avoidIf": [
+   "kidney",
+   "liver"
+  ],
+  "interactions": [
+   "iron",
+   "calcium",
+   "antacids",
+   "warfarin",
+   "phenytoin",
+   "doxycycline"
+  ]
+ },
+ {
+  "name": "Isotretinoin",
+  "generic": "isotretinoin",
+  "brands": [
+   "Accutane",
+   "Roaccutane",
+   "Claravis"
+  ],
+  "category": "X",
+  "categoryNote": "Historical FDA category X. Potent teratogen; strict pregnancy prevention programmes exist. Do not use in pregnancy.",
+  "rx_otc": "Rx",
+  "classes": [
+   "retinoid",
+   "acne treatment"
+  ],
+  "note": "Vitamin A derivative altering gene expression in skin. Long washout; liver lipids monitoring.",
+  "trimester": [
+   "All trimesters: Contraindicated — severe birth defect risk. Contact prescriber urgently if exposed."
+  ],
+  "avoidIf": [
+   "liver"
+  ],
+  "interactions": [
+   "tetracycline",
+   "doxycycline",
+   "vitamin a",
+   "methotrexate"
+  ]
+ },
+ {
+  "name": "Methotrexate",
+  "generic": "methotrexate",
+  "brands": [
+   "Trexall",
+   "Rheumatrex",
+   "Razadyo"
+  ],
+  "category": "X",
+  "categoryNote": "Historical FDA category X in pregnancy (abortifacient/teratogen at relevant doses). Specialist-only contexts outside pregnancy.",
+  "rx_otc": "Rx",
+  "classes": [
+   "antimetabolite",
+   "immunosuppressant",
+   "antineoplastic"
+  ],
+  "note": "Folate antagonist blocking DNA synthesis. Kidney-cleared; liver/blood monitoring. NSAIDs and others raise toxicity.",
+  "trimester": [
+   "All trimesters: Contraindicated in pregnancy — urgent specialist advice if exposed."
+  ],
+  "avoidIf": [
+   "kidney",
+   "liver"
+  ],
+  "interactions": [
+   "ibuprofen",
+   "naproxen",
+   "aspirin",
+   "trimethoprim",
+   "phenytoin",
+   "tetracycline"
+  ]
+ },
+ {
+  "name": "Thalidomide",
+  "generic": "thalidomide",
+  "brands": [
+   "Thalomid"
+  ],
+  "category": "X",
+  "categoryNote": "Historical FDA category X. Notorious teratogen; highly restricted distribution.",
+  "rx_otc": "Rx (restricted)",
+  "classes": [
+   "immunomodulatory",
+   "antineoplastic"
+  ],
+  "note": "Immunomodulatory drug with sedating/neuropathy effects; extremely teratogenic even single dose.",
+  "trimester": [
+   "All trimesters: Absolutely contraindicated in pregnancy."
+  ],
+  "avoidIf": [
+   "liver",
+   "kidney"
+  ],
+  "interactions": [
+   "sedatives",
+   "alcohol"
+  ]
+ },
+ {
+  "name": "Misoprostol",
+  "generic": "misoprostol",
+  "brands": [
+   "Cytotec"
+  ],
+  "category": "X*",
+  "categoryNote": "X* : historical X indication-dependent. Used for ulcer prevention with NSAIDs (contraindicated in pregnancy for that use) but also used obstetrically under supervision for labour/induction/miscarriage care — context essential.",
+  "rx_otc": "Rx",
+  "classes": [
+   "prostaglandin analogue"
+  ],
+  "note": "Synthetic prostaglandin E1 protecting stomach lining and contracting uterus. Dose/route exacting in obstetric use.",
+  "trimester": [
+   "For ulcer indication in pregnancy: avoid (uterine contraction / abortion / birth defect risks).",
+   "Obstetric supervised use is a different, specialist context — never self-use."
+  ],
+  "avoidIf": [
+   "hypertension",
+   "heart"
+  ],
+  "interactions": [
+   "ibuprofen",
+   "naproxen"
+  ]
+ },
+ {
+  "name": "Atorvastatin",
+  "generic": "atorvastatin",
+  "brands": [
+   "Lipitor"
+  ],
+  "category": "X",
+  "categoryNote": "Historical X in dataset. Note: FDA removed contraindication in 2021, statins are generally stopped in most pregnancies but individual decisions (very high risk) need specialist/label review — check current label.",
+  "rx_otc": "Rx",
+  "classes": [
+   "statin",
+   "lipid-lowering"
+  ],
+  "note": "HMG-CoA reductase inhibitor lowering cholesterol. Liver metabolised; muscle/liver effects possible.",
+  "trimester": [
+   "Most pregnancies: statin usually stopped when pregnancy recognised — confirm urgently with prescriber; check current FDA label (PLLR)."
+  ],
+  "avoidIf": [
+   "liver",
+   "kidney"
+  ],
+  "interactions": [
+   "clarithromycin",
+   "erythromycin",
+   "gemfibrozil",
+   "amiodarone"
+  ]
+ },
+ {
+  "name": "Simvastatin",
+  "generic": "simvastatin",
+  "brands": [
+   "Zocor"
+  ],
+  "category": "X",
+  "categoryNote": "Historical X in dataset. Note: FDA removed contraindication in 2021 — check current label; usually stopped in most pregnancies except selected high-risk cases.",
+  "rx_otc": "Rx",
+  "classes": [
+   "statin",
+   "lipid-lowering"
+  ],
+  "note": "Statin blocking cholesterol synthesis in liver. CYP3A4 interactions raise muscle-injury risk.",
+  "trimester": [
+   "On recognition of pregnancy: contact prescriber promptly about stopping/continuing per current label and risk profile."
+  ],
+  "avoidIf": [
+   "liver",
+   "kidney"
+  ],
+  "interactions": [
+   "clarithromycin",
+   "erythromycin",
+   "amiodarone",
+   "amlodipine"
+  ]
+ },
+ {
+  "name": "Finasteride",
+  "generic": "finasteride",
+  "brands": [
+   "Propecia",
+   "Proscar"
+  ],
+  "category": "X*",
+  "categoryNote": "X* : historical X*. Concern is exposure in pregnancy (male fetal external genitalia). Pregnant people should not handle crushed tablets.",
+  "rx_otc": "Rx",
+  "classes": [
+   "5-alpha-reductase inhibitor"
+  ],
+  "note": "Blocks conversion of testosterone to DHT. Used for prostate enlargement/hair loss; not indicated for pregnant patient.",
+  "trimester": [
+   "All trimesters: Pregnant people must not take/handle crushed finasteride — avoid exposure."
+  ],
+  "avoidIf": [
+   "liver"
+  ],
+  "interactions": [
+   "testosterone"
+  ]
+ },
+ {
+  "name": "Artemether + lumefantrine",
+  "generic": "artemether-lumefantrine",
+  "brands": [
+   "Coartem",
+   "Riamet"
+  ],
+  "category": "Unknown",
+  "categoryNote": "Not in the Kaggle dataset (verified missing) and no historical letter is assigned in this prototype. Antimalarial choice in pregnancy depends on trimester, severity and current WHO/national guidance — malaria itself endangers mother and fetus, so do not delay assessment.",
+  "rx_otc": "Rx",
+  "classes": [
+   "antimalarial (ACT)"
+  ],
+  "note": "Artemisinin combination therapy for malaria; lumefantrine absorption rises with fatty food. Give exactly as prescribed for the full course.",
+  "trimester": [
+   "Any trimester with suspected malaria: seek urgent care the same day — fever in pregnancy needs prompt testing and treatment."
+  ],
+  "avoidIf": [],
+  "interactions": []
+ },
+ {
+  "name": "Artesunate",
+  "generic": "artesunate",
+  "brands": [
+   "Artesunate injection (hospital)"
+  ],
+  "category": "Unknown",
+  "categoryNote": "Missing from Kaggle dataset; no letter assigned here. IV artesunate is hospital treatment for severe malaria — a life-threatening emergency in pregnancy; never delay care to check a category.",
+  "rx_otc": "Rx (hospital)",
+  "classes": [
+   "antimalarial"
+  ],
+  "note": "Fast-acting artemisinin for severe malaria, given in hospital with monitoring.",
+  "trimester": [
+   "Severe malaria at any stage: emergency hospital care — treatment decisions are made by the clinical team, not by a letter category."
+  ],
+  "avoidIf": [],
+  "interactions": []
+ },
+ {
+  "name": "Quinine",
+  "generic": "quinine",
+  "brands": [
+   "Quinine sulfate"
+  ],
+  "category": "Unknown",
+  "categoryNote": "Missing from Kaggle dataset; no letter assigned here. Quinine in pregnancy needs cinchonism/hypoglycaemia monitoring — confirm current malaria guidance with a clinician/pharmacist.",
+  "rx_otc": "Rx",
+  "classes": [
+   "antimalarial"
+  ],
+  "note": "Older antimalarial; can cause ringing in ears, low blood sugar and heartbeat effects, especially in pregnancy.",
+  "trimester": [
+   "Malaria in pregnancy: urgent assessment and monitored treatment; glucose monitoring may be needed."
+  ],
+  "avoidIf": [
+   "heart"
+  ],
+  "interactions": []
+ },
+ {
+  "name": "Ferrous sulfate (iron)",
+  "generic": "ferrous sulfate",
+  "brands": [
+   "Iron supplement",
+   "FeSO4 (local brands vary)"
+  ],
+  "category": "Unknown",
+  "categoryNote": "Missing from Kaggle dataset; prototype assigns no letter. Iron is commonly used in pregnancy for anaemia prevention/treatment at a clinician-set dose — confirm dose, and ask about timing with tea/calcium (absorption).",
+  "rx_otc": "OTC / supplement",
+  "classes": [
+   "iron supplement"
+  ],
+  "note": "Replaces iron for haemoglobin production. Absorption falls with tea, coffee, calcium and antacids; vitamin-C-rich food can help. Dark stools are common.",
+  "trimester": [
+   "Dose/duration set by ANC provider based on haemoglobin; report severe nausea, vomiting or black stools with pain/bleeding promptly."
+  ],
+  "avoidIf": [],
+  "interactions": [
+   "levothyroxine",
+   "doxycycline",
+   "tetracycline",
+   "ciprofloxacin"
+  ]
+ }
+]
