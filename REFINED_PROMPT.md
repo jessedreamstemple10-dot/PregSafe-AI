@@ -176,6 +176,79 @@ codes at the now-live `https://pregsafe-ai.streamlit.app`.
 
 ---
 
+## v6 — Link the trained model into Streamlit + guided, animated UX (refined before execution)
+
+**Part 1 — Model linking (how prediction-after-input works).**
+Evidence order stays: exact/fuzzy **lookup** → escalation **rules** (trimester,
+conditions, drug/herb/food) → **ML model fallback** for unmatched drugs.
+Implementation: (a) train a real model artifact *now* from the Kaggle CSV
+(gradient-free multinomial Naive Bayes on drug-class tokens + Rx/OTC — the
+honest grouped-baseline family, stdlib-only training script in
+`training/train_nb.py`, grouped-by-generic holdout, metrics exported);
+(b) Streamlit loads `streamlit_app/assets/pregsafe_nb_model.json` and applies
+NB → probabilities → safety layer (abstain < 0.55; escalate if P(D)+P(X) > 0.20
+under an A/B prediction, mirroring notebook §11); (c) if the Colab-trained
+sklearn pipeline `pregsafe_model.joblib` is later dropped into `assets/`, it
+takes precedence automatically (joblib/scikit-learn added to requirements).
+Model card/metrics shown in-app (About tab + result source line). No model
+output ever overrides a lookup or downgrades a rule warning.
+
+**Part 2 — UX overhaul inspired by AgroLink Nigeria (agrolink-nigeria-mar-upd0.bolt.host).**
+Observed: pale-mint background, white rounded cards with soft icon chips,
+tracked uppercase gold eyebrow labels, bold headings, generous spacing,
+sticky-feel clarity. Adopt that language (mint `#F6FBF9` already ours):
+- **Guided flow answering “vague — how do I fill this?”**: numbered steps
+  (1 Pregnancy timing → 2 About you → 3 Medicines/herbs/foods → 4 Check),
+  a “How to use PregSafe in 30 seconds” card with a worked example
+  (“Try: Ibuprofen, 24 weeks, current medicine Lisinopril…”), **help text +
+  example placeholders under every field**, required/optional markers, and
+  inline validation messages (“Choose a drug or type its name to continue”).
+- **Progress & feedback:** trimester stepper visual, completion cues, result
+  panel structured as *What we found → Why → What to do next*.
+- **Motion (smooth, purposeful):** CSS fade/slide-in on result & cards,
+  hover lift on buttons/cards, animated tab underline, soft shadow
+  transitions; respect `prefers-reduced-motion`. Streamlit-native transitions
+  are limited to CSS — no fake parallax.
+- Apply the same guidance headings to the static prototype check form
+  (step labels + example hints) so both frontends teach the user identically.
+- Accessibility: labels stay real `<label>`/Streamlit labels, contrast AA,
+  focus states teal/coral — motion never carries meaning alone.
+
+---
+
+## v7 — Own palette (not AgroLink colours), seamless transitions, one logo (supersedes v6 colour-copy)
+
+User correction accepted: **do not copy AgroLink’s colours** (pale-green/gold/
+navy). PregSafe keeps its own health-and-well-being blend — teal `#0F766E`,
+mint-cream `#F6FBF9`, pale aqua `#E6F4F1`, soft coral `#E8836B/#9A3B26` —
+which is already distinct from the reference. What we *do* adopt and improve
+is its **flow**: every destination feels like one continuous product.
+
+1. **Seamless transitions home → destinations**
+   - Static prototype: tab panels fade/slide in on switch (`panelIn`), sticky
+     tab bar, hover-lift on buttons/cards — movement explains *where you are*,
+     never decorates randomly. Landing page: smooth scroll, card/button hover
+     lifts, same header gradient.
+   - Streamlit: CSS fade-up on alerts/results, button hover lift, animated
+     tab underline (coral), container transitions; `prefers-reduced-motion`
+     disables all of it.
+2. **Ease of understanding each page** (the “vague form” feedback)
+   - Every screen opens with one plain-language sentence: *what this page is
+     for* + *what to do now*. Numbered steps, example placeholders, help text
+     under fields, validation messages that tell the user the fix.
+   - **Two audiences, one product:** patient view = plain words, big actions,
+     “what this means / what to do next”; professional view (HCP tab) =
+     probabilities, model source/metrics, notes, print/record summary.
+3. **One logo, everywhere** — new `assets/logo.svg` (teal→aqua rounded mark,
+   white protective arc + coral heart = mother protected with love) used in:
+   static prototype header, landing header/cards, Streamlit header
+   (`st.logo` + header image), and alongside QR codes. Same file, no redraws.
+4. **Execution order:** train + link model (v6 Part 1) → guided/animated
+   Streamlit → guided/animated static prototype + landing → logo everywhere
+   → verify (compile, run model inference test, preview pages).
+
+---
+
 ## v4 — Two frontends, landing page, QR codes & URLs (refined before execution)
 
 **Goal:** presenters can show PregSafe AI two ways, and any audience member can

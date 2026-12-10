@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="PregSafe AI logo">
+  <title>PregSafe AI</title>
+  <defs>
+    <linearGradient id="psg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F766E"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#psg)"/>
+  <!-- protective arc embracing the centre (mother holding/protecting) -->
+  <path d="M28 58a32 32 0 0 0 64 0" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+  <path d="M34 44a26 26 0 0 1 52 0" fill="none" stroke="#CCFBF1" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+  <!-- coral heart at the centre -->
+  <path d="M60 78c-9.5-6.2-15-10.6-15-16.2 0-4.4 3.4-7.8 7.7-7.8 3 0 5.9 1.7 7.3 4.2 1.4-2.5 4.3-4.2 7.3-4.2 4.3 0 7.7 3.4 7.7 7.8C75 67.4 69.5 71.8 60 78z" fill="#E8836B"/>
+  <circle cx="60" cy="36" r="5" fill="#FFFFFF"/>
+</svg>

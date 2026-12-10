@@ -1,0 +1,46 @@
+{
+  "accuracy": 0.8005,
+  "macro_f1": 0.7545,
+  "per_class": {
+    "A": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "support": 3
+    },
+    "B": {
+      "precision": 0.701,
+      "recall": 0.7312,
+      "f1": 0.7158,
+      "support": 93
+    },
+    "C": {
+      "precision": 0.85,
+      "recall": 0.8416,
+      "f1": 0.8458,
+      "support": 202
+    },
+    "D": {
+      "precision": 0.8261,
+      "recall": 0.8261,
+      "f1": 0.8261,
+      "support": 46
+    },
+    "X": {
+      "precision": 0.8235,
+      "recall": 0.6364,
+      "f1": 0.7179,
+      "support": 22
+    }
+  },
+  "avoid_recall_collapsed": 0.8235,
+  "dangerous_as_safe_rate": 0.0735,
+  "n_test": 366,
+  "split": "grouped_by_generic_clean (hash fold 0 = holdout), no generic overlap",
+  "n_supervised_rows": 2266,
+  "n_train": 1900,
+  "features": "char 3-5 grams of generic name + drug_classes word tokens + rx_otc token",
+  "acceptance_gate": "macro-F1>=0.92 AND D-recall>=0.90 AND X-recall>=0.90 (see notebook Section 13)",
+  "gate_pass_on_holdout": false,
+  "note": "Fallback model for drugs NOT in the lookup table. Lookup first; abstain/escalate via safety layer. Educational prototype only."
+}

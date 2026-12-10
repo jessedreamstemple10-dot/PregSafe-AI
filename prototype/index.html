@@ -11,7 +11,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <div class="brand">
-      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="2" y="2" width="44" height="44" rx="12" fill="#0f766e"/><path d="M24 10v8M24 30v8M10 24h8M30 24h8M17 17l14 14M31 17L17 31" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".0"/><circle cx="24" cy="24" r="7" fill="#fff"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6" stroke="#99f6e4" stroke-width="3" stroke-linecap="round"/></svg>
+      <img class="logo" src="../assets/logo.svg" alt="PregSafe AI logo" width="52" height="52">
       <div>
         <h1>PregSafe AI</h1>
         <p>Check a medicine in pregnancy — with clear uncertainty, not guesses.</p>
@@ -41,8 +41,19 @@
         <h2>Check a medication</h2>
         <p class="muted">Enter what you were offered / are taking. Unknown drugs return “Cannot assess”, never a guess of “safe”.</p>
 
-        <label for="med-name">Medication name (generic or brand)</label>
+        <details class="howto" open>
+          <summary>How to use this checker (30 seconds)</summary>
+          <ol>
+            <li><strong>Step 1 — Pregnancy timing:</strong> enter your weeks (or LMP date) below. Not sure? Your ANC card/nurse can tell you.</li>
+            <li><strong>Step 2 — About you:</strong> tick any health conditions, then add other medicines, herbs and foods you take — or leave blank if none.</li>
+            <li><strong>Step 3 — The medicine:</strong> type its name above (generic or brand), dose if you know it, then press <strong>Check medication</strong> and read <em>What we found → What to do next</em>.</li>
+          </ol>
+          <p><strong>Try this example:</strong> type <em>Ibuprofen</em>, set weeks to <em>24</em>, add <em>lisinopril</em> as a current medicine — then press Check.</p>
+        </details>
+
+        <label for="med-name">Step 3 · Medication name (generic or brand) — required</label>
         <input id="med-name" type="text" list="med-suggestions" placeholder="e.g. Paracetamol, Panadol, Sertraline…" autocomplete="off" required>
+        <p class="hint">Start typing — suggestions appear. Brand names work too (e.g. Panadol, Coartem).</p>
         <datalist id="med-suggestions"></datalist>
         <p id="med-match-hint" class="hint" aria-live="polite"></p>
 

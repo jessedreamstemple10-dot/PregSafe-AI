@@ -111,7 +111,12 @@ run (classes-only Naive Bayes, grouped) reached macro-F1 ≈ 0.79 — so
 **macro-F1 ≥ 0.92 is treated as an acceptance gate to test, not a guarantee**:
 the notebook prints PASS/FAIL with D/X-recall thresholds and a
 "demo only — do not deploy clinically" verdict if unmet. For known drugs the
-product uses the deterministic lookup, not ML.
+product uses the deterministic lookup, not ML. The Streamlit frontend now
+**serves a trained fallback model** (`training/train_nb.py` → `streamlit_app/assets/pregsafe_nb_model.json`;
+grouped holdout n=366: accuracy 0.801, macro-F1 0.755, D-recall 0.826,
+X-recall 0.636, dangerous-as-safe 7.4% before the safety layer — gate FAIL,
+abstention active), automatically replaced by the Colab sklearn pipeline
+(`assets/pregsafe_model.joblib`) when present.
 
 ## Run the backend (optional)
 

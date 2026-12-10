@@ -16,13 +16,15 @@
 -->
 <style>
   :root{
-    --teal:#0f766e; --teal-dark:#115e59; --plum:#6d28d9; --ink:#13202a;
-    --muted:#5b6b76; --line:#dce5ea; --bg:#f4f8f9; --card:#ffffff;
+    --teal:#0f766e; --teal-dark:#115e59; --plum:#6d28d9; --coral:#E8836B; --coral-dark:#9A3B26; --ink:#17323F;
+    --muted:#52707D; --line:#CFE3DC; --bg:#F6FBF9; --card:#ffffff;
     --amber:#b45309; --red:#b91c1c; --green:#15803d;
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:linear-gradient(135deg,var(--teal-dark),var(--teal) 55%,var(--plum));color:#fff;padding:28px 20px 22px}
+  header{background:linear-gradient(135deg,var(--teal-dark),var(--teal) 55%,var(--coral-dark));color:#fff;padding:28px 20px 22px}
   .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
   .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   .logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
@@ -34,13 +36,15 @@
   .safety strong{color:var(--amber)}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   @media (max-width:760px){.grid{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px rgba(19,32,42,.06)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px rgba(19,32,42,.06);transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,118,110,.16)}
   .card h2{margin:0 0 6px;font-size:1.25rem}
   .card p{color:var(--muted);margin:0 0 12px}
   .qr{display:block;margin:10px auto;width:min(260px,80%);height:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
   .url{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;text-align:center}
-  .btn{display:inline-block;margin-top:12px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px}
-  .btn.plum{background:var(--plum)}
+  .btn{display:inline-block;margin-top:12px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:10px;transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,118,110,.3)}
+  .btn.plum{background:var(--coral-dark)}
   .btn:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
   .center{text-align:center}
   .scan-note{text-align:center;color:var(--muted);font-size:.9rem;margin-top:8px}
@@ -57,7 +61,7 @@
 <header>
   <div class="wrap">
     <div class="brand">
-      <div class="logo" aria-hidden="true">PS</div>
+      <img class="logo" src="../assets/logo.svg" alt="PregSafe AI logo" width="52" height="52" style="border-radius:14px;background:#fff">
       <div>
         <h1>PregSafe AI</h1>
         <p class="tagline">Is this medicine lower-risk, caution, or avoid in pregnancy? Check by name or scan — adjusted for gestational age, conditions, other medicines, herbs and foods.</p>
