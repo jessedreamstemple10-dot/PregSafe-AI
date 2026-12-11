@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PregSafe AI — All Works &amp; Links</title>
+<!--
+  PregSafe AI works hub. Public URL (after push):
+  https://jessedreamstemple10-dot.github.io/PregSafe-AI/links/
+  Update the URLs below if the username/repos ever change.
+-->
+<style>
+  :root{--teal:#0f766e;--teal-dark:#115e59;--ink:#17323f;--muted:#52707d;--line:#cfe3dc;--bg:#f6fbf9;--coral-dark:#9a3b26}
+  *{box-sizing:border-box} html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--teal-dark),var(--teal) 60%,var(--coral-dark));color:#fff;padding:24px 20px}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{margin:0;font-size:clamp(1.5rem,4vw,2.1rem)} .tag{opacity:.93;margin:4px 0 0}
+  main{padding:22px 0 30px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 18px rgba(19,32,42,.05);transition:transform .2s ease,box-shadow .2s ease}
+  .card:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(15,118,110,.15)}
+  .card h2{margin:0 0 4px;font-size:1.15rem}
+  .card p{margin:0 0 10px;color:var(--muted)}
+  .url{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;word-break:break-all}
+  .row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .btn{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;padding:9px 15px;border-radius:10px;transition:transform .15s ease}
+  .btn:hover{transform:translateY(-1px)} .btn.alt{background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal)}
+  .status{font-size:.75rem;font-weight:800;border-radius:999px;padding:3px 10px}
+  .live{background:#dcfce7;color:#166534} .push{background:#fef9c3;color:#854d0e} .local{background:#e2e8f0;color:#475569}
+  .qr{width:120px;height:120px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  footer{color:var(--muted);font-size:.88rem;padding:6px 0 34px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <img src="../assets/logo.svg" alt="PregSafe AI logo" width="52" height="52" style="border-radius:14px;background:#fff">
+      <div>
+        <h1>PregSafe AI — Works &amp; Links</h1>
+        <p class="tag">One page to check everything: live demos, code, notebook, presentation and video. Bookmark this link.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+
+    <article class="card">
+      <h2>Landing page <span class="status live">LIVE</span></h2>
+      <p>Start here: both QR codes, both demo links and the 60-second presenter script.</p>
+      <div class="url">https://jessedreamstemple10-dot.github.io/PregSafe-AI/landing/index.html</div>
+      <div class="row"><a class="btn" href="https://jessedreamstemple10-dot.github.io/PregSafe-AI/landing/index.html">Open landing page</a>
+      <img class="qr" src="../landing/qr-landing.png" alt="QR code for the landing page"></div>
+    </article>
+
+    <article class="card">
+      <h2>Frontend 1 · Static prototype <span class="status live">LIVE</span></h2>
+      <p>Full demo website: check by name/scan/voice, AI assistant, Find Care, ANC/Td/Tdap reminders.</p>
+      <div class="url">https://jessedreamstemple10-dot.github.io/PregSafe-AI/prototype/index.html</div>
+      <div class="row"><a class="btn" href="https://jessedreamstemple10-dot.github.io/PregSafe-AI/prototype/index.html">Open prototype</a>
+      <img class="qr" src="../landing/qr-static.png" alt="QR code for the static prototype"></div>
+    </article>
+
+    <article class="card">
+      <h2>Frontend 2 · Streamlit app <span class="status live">LIVE</span></h2>
+      <p>Presentation frontend with linked trained model, voice assistant and PLLR explainer.</p>
+      <div class="url">https://pregsafe-ai.streamlit.app</div>
+      <div class="row"><a class="btn" href="https://pregsafe-ai.streamlit.app">Open Streamlit app</a>
+      <img class="qr" src="../landing/qr-streamlit.png" alt="QR code for the Streamlit app"></div>
+    </article>
+
+    <article class="card">
+      <h2>GitHub repository (source code) <span class="status live">LIVE</span></h2>
+      <p>Everything: notebook, both frontends, backend, walking demo video script, docs.</p>
+      <div class="url">https://github.com/jessedreamstemple10-dot/PregSafe-AI</div>
+      <div class="row"><a class="btn alt" href="https://github.com/jessedreamstemple10-dot/PregSafe-AI">Open repository</a></div>
+    </article>
+
+    <article class="card">
+      <h2>Colab notebook (training) <span class="status push">AFTER PUSH</span></h2>
+      <p>Open the training notebook directly in Google Colab (needs the Kaggle CSV — instructions inside, cell 2).</p>
+      <div class="url">https://colab.research.google.com/github/jessedreamstemple10-dot/PregSafe-AI/blob/main/notebook/PregSafe_AI_Colab.ipynb</div>
+      <div class="row"><a class="btn alt" href="https://colab.research.google.com/github/jessedreamstemple10-dot/PregSafe-AI/blob/main/notebook/PregSafe_AI_Colab.ipynb">Open in Colab</a></div>
+    </article>
+
+    <article class="card">
+      <h2>Presentation slides (.pptx) <span class="status push">AFTER PUSH</span></h2>
+      <p>12-slide pitch deck following the script (download from GitHub Pages).</p>
+      <div class="url">https://jessedreamstemple10-dot.github.io/PregSafe-AI/presentation/PregSafe_AI_Presentation.pptx</div>
+      <div class="row"><a class="btn alt" href="https://jessedreamstemple10-dot.github.io/PregSafe-AI/presentation/PregSafe_AI_Presentation.pptx">Download .pptx</a>
+      <a class="btn alt" href="https://github.com/jessedreamstemple10-dot/PregSafe-AI/blob/main/docs/PRESENTATION_SCRIPT.md">Read the script</a></div>
+    </article>
+
+    <article class="card">
+      <h2>Demo video (.mp4) <span class="status push">AFTER PUSH</span></h2>
+      <p>2 min 31 s narrated walkthrough (deep neural voice). Also attached to submissions separately.</p>
+      <div class="url">https://jessedreamstemple10-dot.github.io/PregSafe-AI/video/PregSafe_AI_Demo.mp4</div>
+      <div class="row"><a class="btn alt" href="https://jessedreamstemple10-dot.github.io/PregSafe-AI/video/PregSafe_AI_Demo.mp4">Open / download video</a></div>
+    </article>
+
+    <article class="card">
+      <h2>This works hub (QR) <span class="status push">AFTER PUSH</span></h2>
+      <p>Scan to reopen this exact list on any phone, any time.</p>
+      <div class="url">https://jessedreamstemple10-dot.github.io/PregSafe-AI/links/</div>
+      <div class="row"><img class="qr" src="qr-links.png" alt="QR code for this works hub page"></div>
+    </article>
+
+  </div>
+  <p style="margin-top:18px" class="hint">Local-only items (run on your own machine): FastAPI backend (`backend/app.py` → `http://localhost:8000/docs` after `uvicorn app:app`).<br>
+  Educational demo only — historical FDA categories (PLLR), not medical advice. Always confirm with the current label and a clinician/pharmacist.</p>
+</main>
+
+<footer class="wrap">
+  PregSafe AI · Works hub · Prototype drug data derived from Kaggle “Drugs, Side Effects and Medical Condition” (drugs.com-based) —
+  verify against the current label (PLLR narrative).
+</footer>
+</body>
+</html>
