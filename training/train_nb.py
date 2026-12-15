@@ -162,6 +162,9 @@ def evaluate(model, rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", required=True)
+    ap.add_argument("--expert-csv", default=None,
+                    help="Optional expert-opinions CSV (generic_name, pregnancy_category[, drug_classes, rx_otc]) "
+                         "from pharmacist-curated reviews; rows are merged into training after cleaning.")
     ap.add_argument("--out-dir", default=os.path.join(os.path.dirname(__file__), "..", "streamlit_app", "assets"))
     args = ap.parse_args()
 
@@ -177,6 +180,18 @@ def main():
         if not generic_clean:
             continue
         rows.append({**r, "y": cat, "generic_clean": generic_clean})
+
+    if args.expert_csv and os.path.exists(args.expert_csv):
+        with open(args.expert_csv, newline="", encoding="utf-8") as fh:
+            expert_rows = list(csv.DictReader(fh))
+        added = 0
+        for r in expert_rows:
+            cat = (r.get("pregnancy_category") or "").strip().upper()
+            generic_clean = clean_name(r.get("generic_name") or "")
+            if cat in CLASSES and generic_clean:
+                rows.append({**r, "y": cat, "generic_clean": generic_clean})
+                added += 1
+        print(f"Expert opinions merged: {added} rows from {args.expert_csv} (curate before training!)")
 
     train_rows = [r for r in rows if group_fold(r["generic_clean"]) != 0]
     test_rows = [r for r in rows if group_fold(r["generic_clean"]) == 0]

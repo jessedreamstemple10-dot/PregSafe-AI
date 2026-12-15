@@ -33,6 +33,7 @@
     <button type="button" role="tab" id="tab-btn-3" aria-controls="tab-3" aria-selected="false" data-tab="3">3 · ANC &amp; vaccine reminders</button>
     <button type="button" role="tab" id="tab-btn-4" aria-controls="tab-4" aria-selected="false" data-tab="4">4 · For healthcare professionals</button>
     <button type="button" role="tab" id="tab-btn-5" aria-controls="tab-5" aria-selected="false" data-tab="5">5 · Find care</button>
+    <button type="button" role="tab" id="tab-btn-6" aria-controls="tab-6" aria-selected="false" data-tab="6">6 · Women’s health</button>
   </nav>
 
   <!-- TAB 1 -->
@@ -222,6 +223,11 @@
           <ul id="anc-list" class="chip-list"></ul>
           <h3>Vaccines checklist <span class="muted small">(confirm with local schedule)</span></h3>
           <div id="vaccine-list"></div>
+          <h3>Malaria prevention in pregnancy · IPTp-SP doses</h3>
+          <p class="hint">WHO: IPTp with sulfadoxine-pyrimethamine (SP) starts in the early second trimester (from week 13), doses at least 1 month apart at ANC contacts — target at least 3 doses. Your provider schedules each date (not given to women on cotrimoxazole prophylaxis).</p>
+          <label for="iptp-date">Add an IPTp-SP dose date</label>
+          <div class="inline-row"><input id="iptp-date" type="date"><button type="button" id="add-iptp" class="btn secondary">Add IPTp dose</button></div>
+          <ul id="iptp-list" class="chip-list"></ul>
           <p class="hint"><strong>Td vs Tdap are different products on different frameworks:</strong> Tdap (with pertussis) is recommended once in <em>every</em> pregnancy, ideally early in weeks 27–36 (ACIP). Td (tetanus/diphtheria, no pertussis) is used for tetanus catch-up/boosters — e.g. completing a Td series in pregnancy when prior doses are incomplete, on a different spacing per national schedules. Tick only the vaccine(s) this mother is actually scheduled for and let the healthcare professional set each due date.</p>
         </div>
       </div>
@@ -325,6 +331,47 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- TAB 6 -->
+  <section id="tab-6" role="tabpanel" aria-labelledby="tab-btn-6" class="panel" hidden>
+    <h2>Women’s health — preparing for pregnancy &amp; malaria prevention</h2>
+    <p class="muted">For women planning a pregnancy, pregnant women, and the first years after birth. Estimates only — never a contraceptive, never a diagnosis.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Cycle tracker · ovulation &amp; next period</h3>
+        <label for="cycle-lmp">First day of your last period (LMP)</label>
+        <input id="cycle-lmp" type="date">
+        <label for="cycle-length">Usual days between periods (21–35)</label>
+        <input id="cycle-length" type="number" min="21" max="35" value="28">
+        <label for="period-length">How many days does your period usually last?</label>
+        <input id="period-length" type="number" min="2" max="10" value="5">
+        <div class="actions"><button type="button" id="cycle-calc-btn" class="btn primary">Predict my next cycle</button></div>
+        <div id="cycle-out" class="alert-box info" style="margin-top:14px">
+          <strong>How to use:</strong> pick your last period’s first day above, enter your usual cycle length, then press <em>Predict my next cycle</em>. Ovulation is estimated about 14 days before your next period; the fertile window is roughly the 5 days before ovulation plus ovulation day.
+        </div>
+        <p class="hint">Cycles vary — stress, illness, breastfeeding and age change timing. Irregular, very painful or very heavy periods, or no period for 3 months when not pregnant: see a clinician. This tracker does not prevent pregnancy.</p>
+        <div class="actions"><button type="button" id="cycle-to-check" class="btn secondary">I think I may be pregnant — use my LMP in the checker ⬆</button></div>
+      </div>
+      <div class="card">
+        <h3>Malaria in pregnancy · risk &amp; IPTp</h3>
+        <p class="hint">Tick what applies today, then press <strong>Assess my risk factors</strong>. This is a transparent demo score — not a trained malaria model and not a test.</p>
+        <div id="malaria-factors">
+          <label><input type="checkbox" class="malaria-factor" value="fever"> I have fever or chills now</label>
+          <label><input type="checkbox" class="malaria-factor" value="no-net"> I did not sleep under an insecticide-treated net last night</label>
+          <label><input type="checkbox" class="malaria-factor" value="rainy"> Rainy / high-transmission season where I live</label>
+          <label><input type="checkbox" class="malaria-factor" value="first"> This is my first pregnancy</label>
+          <label><input type="checkbox" class="malaria-factor" value="missed-iptp"> I have missed IPTp-SP doses or ANC visits</label>
+          <label><input type="checkbox" class="malaria-factor" value="prior"> Malaria earlier in this pregnancy</label>
+        </div>
+        <div class="actions"><button type="button" id="malaria-assess-btn" class="btn primary">Assess my risk factors</button></div>
+        <div id="malaria-out" class="alert-box info" style="margin-top:14px">Your malaria prevention plan: sleep under a treated net every night, attend ANC for IPTp-SP doses from week 13 (monthly, at least 3), and test the same day if fever starts.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>After birth — your baby’s first years</h3>
+      <p class="muted">Switch to <strong>Tab 3 · ANC &amp; vaccine reminders</strong> for the full child list (BCG, OPV, pentavalent, PCV, rotavirus, malaria vaccine R21 at 5/6/7/15 months, measles, yellow fever) — each with due/given dates set by your child’s care team against the EPI card. PregSafe’s malaria maths (Ross–Macdonald transmission models + ML forecasting) is designed to help programmes target IPTp, nets and testing toward ≤50 malaria cases per 1,000 live births — see `docs/MALARIA_MODEL_DESIGN.md` in the repository.</p>
     </div>
   </section>
 </main>

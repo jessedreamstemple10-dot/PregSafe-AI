@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register as a Healthcare Professional — PregSafe AI</title>
+<!--
+  PregSafe HCP registration (demo). Production: verify council registration
+  server-side (MDCN / Nursing & Midwifery Council / PCN), store securely,
+  and only then show the "verified" badge in Find Care.
+  Public URL (after push): https://jessedreamstemple10-dot.github.io/PregSafe-AI/register/
+-->
+<style>
+  :root{--teal:#0f766e;--teal-dark:#0b4f4a;--aqua:#e6f4f1;--mint:#f6fbf9;--ink:#17323f;--muted:#52707d;--line:#cfe3dc;--coral-dark:#9a3b26}
+  *{box-sizing:border-box} html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--mint);color:var(--ink);line-height:1.55}
+  header{background:linear-gradient(135deg,var(--teal-dark),var(--teal) 60%,var(--coral-dark));color:#fff;padding:20px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 18px}
+  .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:clamp(1.4rem,3.4vw,2rem);margin:0} header p{margin:4px 0 0;color:#e6fffa}
+  main{padding:22px 0 34px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 4px 18px rgba(15,118,110,.06)}
+  h2{margin:0 0 6px;font-size:1.25rem;color:var(--teal-dark)}
+  .eyebrow{color:var(--coral-dark);font-weight:800;letter-spacing:.13em;font-size:.76rem;text-transform:uppercase}
+  label{display:block;font-weight:700;margin:14px 0 5px;font-size:.93rem}
+  input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:3px solid var(--teal);outline-offset:1px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  .checks{display:flex;flex-wrap:wrap;gap:8px}
+  .checks label{display:inline-flex;align-items:center;gap:7px;background:#f1f7f5;border:1px solid var(--line);border-radius:999px;padding:7px 12px;margin:2px 0;font-weight:600}
+  .checks input{width:auto}
+  .btn{display:inline-block;background:var(--teal);color:#fff;border:0;font-weight:800;padding:12px 20px;border-radius:11px;cursor:pointer;font:inherit;transition:transform .15s ease,box-shadow .15s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,118,110,.3)}
+  .btn.alt{background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal)}
+  .hint{color:var(--muted);font-size:.9rem}
+  .ok{background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:14px 16px;margin-top:14px;display:none}
+  .req::after{content:" *";color:var(--coral-dark)}
+  a{color:var(--teal-dark);font-weight:700}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <img src="../assets/logo.svg" alt="PregSafe AI logo" width="46" height="46" style="border-radius:12px;background:#fff">
+      <div>
+        <h1>Register as a Healthcare Professional</h1>
+        <p>Join Find Care, receive patient notifications on WhatsApp/SMS, and help train a safer model with your expert opinion.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p><a href="../home/index.html">← Back to PregSafe home</a> · <a href="../prototype/index.html#findcare">See how patients find you</a></p>
+
+  <form id="reg-form" novalidate>
+    <section class="card">
+      <p class="eyebrow">Step 1 · Your details</p>
+      <h2>Professional registration</h2>
+      <p class="hint">Demo form — saved only on this device. Production verifies your council registration before the badge is shown.</p>
+      <label class="req" for="reg-name">Full name (as registered)</label>
+      <input id="reg-name" type="text" placeholder="e.g. Dr Adaeze Okafor" required>
+      <div class="grid2">
+        <div>
+          <label class="req" for="reg-profession">Profession</label>
+          <select id="reg-profession" required>
+            <option value="">Select profession…</option>
+            <option>Obstetrician-Gynaecologist</option><option>Family Physician</option><option>General Practitioner</option>
+            <option>Nurse-Midwife</option><option>Community Health Nurse</option><option>Clinical Pharmacist</option>
+            <option>Pharmacist</option><option>Medical Laboratory Scientist</option><option>Other (specify below)</option>
+          </select>
+        </div>
+        <div>
+          <label class="req" for="reg-council">Regulatory council</label>
+          <select id="reg-council" required>
+            <option value="">Select council…</option>
+            <option>Medical and Dental Council of Nigeria (MDCN)</option>
+            <option>Nursing and Midwifery Council of Nigeria</option>
+            <option>Pharmacists Council of Nigeria (PCN)</option>
+            <option>Medical Laboratory Science Council of Nigeria</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <label class="req" for="reg-number">Council registration number</label>
+      <input id="reg-number" type="text" placeholder="Demo format e.g. NG-MED-00000 (production verifies this)">
+      <div class="grid2">
+        <div><label for="reg-facility">Facility / workplace</label><input id="reg-facility" type="text" placeholder="Clinic, hospital or pharmacy"></div>
+        <div><label for="reg-city">City / town</label><input id="reg-city" type="text" placeholder="e.g. Lagos, Ibadan, Enugu"></div>
+      </div>
+      <div class="grid2">
+        <div><label class="req" for="reg-phone">WhatsApp / phone number</label><input id="reg-phone" type="tel" placeholder="+2348012345678"></div>
+        <div><label for="reg-email">Email (optional)</label><input id="reg-email" type="email" placeholder="you@example.com"></div>
+      </div>
+      <label>Languages you can consult in</label>
+      <div class="checks" id="reg-langs">
+        <label><input type="checkbox" value="English" checked> English</label>
+        <label><input type="checkbox" value="Yoruba"> Yoruba</label>
+        <label><input type="checkbox" value="Igbo"> Igbo</label>
+        <label><input type="checkbox" value="Hausa"> Hausa</label>
+        <label><input type="checkbox" value="Nigerian Pidgin"> Nigerian Pidgin</label>
+      </div>
+      <label for="reg-specialties">Specialties / interests (comma separated)</label>
+      <input id="reg-specialties" type="text" placeholder="e.g. high-risk pregnancy, medication counselling, hypertension">
+      <label for="reg-availability">Availability</label>
+      <input id="reg-availability" type="text" placeholder="e.g. Mon–Sat · 8:00–18:00">
+      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:600">
+        <input type="checkbox" id="reg-consent" style="width:auto;margin-top:3px">
+        <span>I consent to PregSafe contacting me about patient notifications, and to my (de-identified) expert opinions below being used to improve model training. *</span>
+      </label>
+    </section>
+
+    <section class="card">
+      <p class="eyebrow">Step 2 · Expert opinion for training</p>
+      <h2>Help train a safer model — share your expert opinion</h2>
+      <p class="hint">One drug at a time. A pharmacist curator reviews every opinion before it can influence training — your opinion is evidence, not automatic ground truth.</p>
+      <div class="grid2">
+        <div><label for="op-drug">Drug (generic name)</label><input id="op-drug" type="text" placeholder="e.g. metronidazole"></div>
+        <div><label for="op-category">Your suggested pregnancy category</label>
+          <select id="op-category"><option value="">Not sure / unknown</option><option>A</option><option>B</option><option>C</option><option>D</option><option>X</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label for="op-confidence">Confidence (1 = low, 5 = very sure)</label><input id="op-confidence" type="number" min="1" max="5" value="3"></div>
+        <div><label for="op-source">Evidence source</label>
+          <select id="op-source"><option>BNF / local formulary</option><option>FDA/PLLR drug label</option><option>WHO guideline</option><option>Journal evidence</option><option>Clinical experience</option><option>Other</option></select></div>
+      </div>
+      <label for="op-source-detail">Source detail (page, label section, or reference)</label>
+      <input id="op-source-detail" type="text" placeholder="e.g. BNF 2025, metronidazole in pregnancy; FDA label §8.1">
+      <label for="op-text">Your expert opinion (why this category? trimester notes? interactions?)</label>
+      <textarea id="op-text" rows="4" placeholder="e.g. Oral metronidazole: historical B; avoid alcohol 48h after; review first-trimester use per current label…"></textarea>
+    </section>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="submit" class="btn">Submit registration + opinion</button>
+      <button type="button" class="btn alt" id="download-opinions">Download expert opinions (JSON)</button>
+      <button type="button" class="btn alt" id="clear-demo">Clear demo data on this device</button>
+    </div>
+    <p id="reg-status" class="hint" aria-live="polite"></p>
+    <div id="reg-success" class="ok"></div>
+  </form>
+</main>
+
+<footer class="wrap" style="color:var(--muted);font-size:.9rem;padding-bottom:34px">
+  PregSafe AI registration (demo) · No data leaves this device in this demo — production stores applications securely with council verification and Nigeria Data Protection Act (NDPA) safeguards.
+</footer>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function storeGet(k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? fb : v; } catch (e) { return fb; } }
+  function storeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  $("reg-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var status = $("reg-status");
+    var name = $("reg-name").value.trim(), profession = $("reg-profession").value,
+        council = $("reg-council").value, number = $("reg-number").value.trim(),
+        phone = $("reg-phone").value.trim();
+    if (!name || !profession || !council || !number || !phone) {
+      status.textContent = "Please complete the required fields (*): name, profession, council, registration number and WhatsApp/phone.";
+      return;
+    }
+    if (!$("reg-consent").checked) {
+      status.textContent = "Please tick the consent box so we may contact you and use de-identified expert opinions for training.";
+      return;
+    }
+    var langs = [];
+    document.querySelectorAll("#reg-langs input:checked").forEach(function (cb) { langs.push(cb.value); });
+    var appId = "PREGS-" + Date.now().toString(36).toUpperCase();
+    var application = {
+      applicationId: appId, submittedAt: new Date().toISOString(), status: "pending_demo_verification",
+      name: name, profession: profession, council: council, registrationNumber: number,
+      facility: $("reg-facility").value.trim(), city: $("reg-city").value.trim(),
+      phone: phone, email: $("reg-email").value.trim(), languages: langs,
+      specialties: $("reg-specialties").value.trim(), availability: $("reg-availability").value.trim()
+    };
+    var apps = storeGet("pregsafe_registrations_v1", []);
+    if (!Array.isArray(apps)) apps = [];
+    apps.unshift(application);
+    storeSet("pregsafe_registrations_v1", apps);
+
+    var drug = $("op-drug").value.trim();
+    var opinionNote = "";
+    if (drug) {
+      var opinions = storeGet("pregsafe_expert_opinions_v1", []);
+      if (!Array.isArray(opinions)) opinions = [];
+      opinions.unshift({
+        applicationId: appId, reviewer: name, profession: profession,
+        generic_name: drug, pregnancy_category: $("op-category").value || "Unknown",
+        confidence: Number($("op-confidence").value || 3),
+        source: $("op-source").value, source_detail: $("op-source-detail").value.trim(),
+        opinion: $("op-text").value.trim(), createdAt: new Date().toISOString(),
+        training_use_consent: true
+      });
+      storeSet("pregsafe_expert_opinions_v1", opinions);
+      opinionNote = " Your expert opinion on <strong>" + drug.replace(/</g, "&lt;") + "</strong> was saved for pharmacist review before any training use.";
+    }
+    var ok = $("reg-success");
+    ok.style.display = "block";
+    ok.innerHTML = "<strong>Application received (demo): " + appId + "</strong><br>Thank you, " +
+      name.replace(/</g, "&lt;") + " — status: <strong>pending verification</strong>. In production, our team verifies your council registration, then your verified profile appears in Find Care." +
+      opinionNote + "<br><span class=\"hint\">This demo saved everything only on this device (browser storage).</span>";
+    ok.scrollIntoView({ behavior: "smooth", block: "center" });
+    status.textContent = "";
+  });
+
+  $("download-opinions").addEventListener("click", function () {
+    var opinions = storeGet("pregsafe_expert_opinions_v1", []);
+    var blob = new Blob([JSON.stringify(opinions, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "pregsafe_expert_opinions.json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 500);
+  });
+
+  $("clear-demo").addEventListener("click", function () {
+    localStorage.removeItem("pregsafe_registrations_v1");
+    localStorage.removeItem("pregsafe_expert_opinions_v1");
+    $("reg-status").textContent = "Demo registrations and opinions cleared from this device.";
+    $("reg-success").style.display = "none";
+  });
+})();
+</script>
+</body>
+</html>

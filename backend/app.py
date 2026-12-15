@@ -286,6 +286,8 @@ NEED_ROLES = {
 }
 CONVERSATIONS: dict = {}
 NOTIFICATIONS: dict = {}
+REGISTRATIONS: list = []
+EXPERT_OPINIONS: list = []
 
 
 class NotifyIn(BaseModel):
@@ -300,6 +302,34 @@ class InboundIn(BaseModel):
     from_number: str
     body: str
     channel: str = Field("whatsapp", description="whatsapp | sms (Twilio webhook payload shape, demo)")
+
+
+class RegisterIn(BaseModel):
+    name: str
+    profession: str
+    council: str
+    registration_number: str
+    facility: str = ""
+    city: str = ""
+    phone: str
+    email: str = ""
+    languages: list = []
+    specialties: str = ""
+    availability: str = ""
+    consent: bool = False
+
+
+class ExpertOpinionIn(BaseModel):
+    application_id: str = ""
+    reviewer: str
+    profession: str = ""
+    generic_name: str
+    pregnancy_category: str = "Unknown"
+    confidence: int = 3
+    source: str = ""
+    source_detail: str = ""
+    opinion: str = ""
+    training_use_consent: bool = False
 
 
 def rank_professionals(need: str = "general", language: str = "", location: str = ""):
@@ -513,3 +543,37 @@ def inbound_webhook(body: InboundIn):
 @app.get("/conversations/{phone:path}")
 def get_conversation(phone: str):
     return {"phone": phone, "messages": CONVERSATIONS.get(phone, [])}
+
+
+@app.post("/professionals/register")
+def register_professional(body: RegisterIn):
+    """Demo registration. Production: verify council registration server-side
+    before listing the professional as verified in Find Care."""
+    if not body.consent:
+        raise HTTPException(422, "consent is required")
+    app_id = "PREGS-" + uuid.uuid4().hex[:8].upper()
+    record = {**body.model_dump(), "application_id": app_id, "status": "pending_demo_verification",
+              "created_at": datetime.utcnow().isoformat()}
+    REGISTRATIONS.append(record)
+    return record
+
+
+@app.get("/professionals/applications")
+def list_applications():
+    return {"applications": REGISTRATIONS}
+
+
+@app.post("/expert-opinions")
+def submit_expert_opinion(body: ExpertOpinionIn):
+    """Expert opinion for model training. Stored for pharmacist curation;
+    export as CSV and feed to training/train_nb.py --expert-csv after review."""
+    if not body.training_use_consent:
+        raise HTTPException(422, "training-use consent is required")
+    record = {**body.model_dump(), "created_at": datetime.utcnow().isoformat(), "status": "pending_curation"}
+    EXPERT_OPINIONS.append(record)
+    return record
+
+
+@app.get("/expert-opinions")
+def list_expert_opinions():
+    return {"opinions": EXPERT_OPINIONS}

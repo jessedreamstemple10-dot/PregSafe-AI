@@ -93,17 +93,25 @@
   var currentMeds = [];
   var herbs = [];
   var ancVisits = [];
+  var iptpDates = [];
   var lastCheck = null;
   var scanStream = null;
   var scanTimer = null;
   var lastCode = "";
   var lastCodeAt = 0;
 
-  var VACCINES = ["Influenza", "Tdap (ideally 27-36 weeks, every pregnancy)", "Td (tetanus/diphtheria — separate timing per HCP)", "RSV (pregnancy)", "Hepatitis B", "COVID-19"];
+  var VACCINES = [
+    "Maternal · Influenza (in pregnancy)", "Maternal · Tdap (ideally 27-36 weeks, every pregnancy)",
+    "Maternal · Td (tetanus/diphtheria — separate timing per HCP)", "Maternal · COVID-19",
+    "Maternal · Hepatitis B (only if due)", "Maternal · RSV in pregnancy (where advised)",
+    "Child · BCG (at birth)", "Child · OPV (polio doses)", "Child · Pentavalent (DPT-HepB-Hib)",
+    "Child · PCV (pneumococcal)", "Child · Rotavirus", "Child · Malaria vaccine R21 (5, 6, 7 & 15 months — confirm EPI card)",
+    "Child · Measles-containing vaccine", "Child · Yellow fever"
+  ];
 
   // ---------- Tabs ----------
   function showTab(n) {
-    for (var i = 1; i <= 5; i++) {
+    for (var i = 1; i <= 6; i++) {
       var btn = $("tab-btn-" + i), panel = $("tab-1".replace("1", String(i)));
       var p = $("tab-" + i);
       if (btn) btn.setAttribute("aria-selected", i === n ? "true" : "false");
@@ -114,7 +122,7 @@
     if (n === 5) { renderProfessionals(); }
   }
   function initTabs() {
-    for (var i = 1; i <= 5; i++) {
+    for (var i = 1; i <= 6; i++) {
       (function (n) {
         var b = $("tab-btn-" + n);
         if (b) b.addEventListener("click", function () { showTab(n); });
@@ -853,6 +861,74 @@
     }
   }
 
+  // ---------- Women's health: cycle tracker + malaria risk factors ----------
+  function fmtDay(d) {
+    return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function initWomensHealth() {
+    var calcBtn = $("cycle-calc-btn");
+    if (calcBtn) calcBtn.addEventListener("click", function () {
+      var out = $("cycle-out");
+      var lmpVal = $("cycle-lmp") ? $("cycle-lmp").value : "";
+      var len = Number($("cycle-length") ? $("cycle-length").value : 28) || 28;
+      var plen = Number($("period-length") ? $("period-length").value : 5) || 5;
+      if (!lmpVal) { out.innerHTML = "<strong>Pick your last period’s first day first ⬆</strong>, then press Predict again."; return; }
+      var lmp = new Date(lmpVal + "T00:00:00");
+      if (isNaN(lmp.getTime())) { out.innerHTML = "That date looks invalid — please pick it again from the calendar."; return; }
+      len = Math.max(21, Math.min(35, len)); plen = Math.max(2, Math.min(10, plen));
+      var nextPeriod = addDays(lmp, len);
+      var ovulation = addDays(nextPeriod, -14);
+      var fertileStart = addDays(ovulation, -5);
+      var fertileEnd = addDays(ovulation, 1);
+      var following = addDays(nextPeriod, len);
+      out.innerHTML =
+        "<strong>Your estimated cycle:</strong><ul>" +
+        "<li>Period now/last: <strong>" + esc(fmtDay(lmp)) + "</strong> · about " + plen + " days</li>" +
+        "<li>Next period (predicted): <strong>" + esc(fmtDay(nextPeriod)) + "</strong></li>" +
+        "<li><strong>Predicted ovulation:</strong> <strong>" + esc(fmtDay(ovulation)) + "</strong> (about 14 days before next period)</li>" +
+        "<li><strong>Fertile window:</strong> " + esc(fmtDay(fertileStart)) + " → " + esc(fmtDay(fertileEnd)) + "</li>" +
+        "<li>Following period (predicted): " + esc(fmtDay(following)) + "</li></ul>" +
+        "<span class=\"hint\">Estimates only — cycles vary. This does not prevent pregnancy, and timing intercourse by this alone may not achieve pregnancy. If periods are irregular or absent for 3 months, see a clinician.</span>";
+    });
+    var toCheck = $("cycle-to-check");
+    if (toCheck) toCheck.addEventListener("click", function () {
+      var lmpVal = $("cycle-lmp") ? $("cycle-lmp").value : "";
+      if (lmpVal) {
+        var li = $("lmp-date");
+        if (li) { li.value = lmpVal; li.dispatchEvent(new Event("change", { bubbles: true })); }
+        if (typeof weeksFromLmp === "function") weeksFromLmp();
+      }
+      showTab(1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    var assessBtn = $("malaria-assess-btn");
+    if (assessBtn) assessBtn.addEventListener("click", function () {
+      var out = $("malaria-out");
+      var weights = { fever: 3, "no-net": 2, rainy: 1, first: 1, "missed-iptp": 2, prior: 2 };
+      var labels = { fever: "fever now", "no-net": "no treated net last night", rainy: "rainy/high-transmission season", first: "first pregnancy", "missed-iptp": "missed IPTp/ANC", prior: "malaria earlier in this pregnancy" };
+      var score = 0, picked = [];
+      document.querySelectorAll(".malaria-factor:checked").forEach(function (cb) {
+        score += weights[cb.value] || 1; picked.push(labels[cb.value] || cb.value);
+      });
+      var level, cls, actions;
+      if (score >= 5) {
+        level = "Higher attention needed"; cls = "danger";
+        actions = "Seek care/test for malaria today (especially with fever), tell your ANC provider about missed IPTp/net use, and do not self-treat — treatment in pregnancy must be clinician-guided.";
+      } else if (score >= 2) {
+        level = "Moderate — tighten prevention"; cls = "warn";
+        actions = "Sleep under a treated net every night, confirm your next IPTp-SP dose date at ANC (Tab 3), and test the same day if fever starts.";
+      } else {
+        level = "Lower today — keep protecting"; cls = "ok";
+        actions = "Keep sleeping under a treated net, attend ANC contacts for IPTp-SP from week 13, and test promptly if fever develops.";
+      }
+      out.className = "alert-box " + cls;
+      out.innerHTML = "<strong>Demo risk-factor score: " + level + " (" + score + ")</strong><ul>" +
+        (picked.length ? picked.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") : "<li>None ticked</li>") +
+        "</ul>" + esc(actions) + "<br><span class=\"hint\">Transparent rule-based demo — not a trained malaria model and not a diagnosis. Malaria-in-pregnancy goal: ≤50 cases per 1,000 live births (programme KPI).</span>";
+    });
+  }
+
   function saveHistory(entry) {
     var hist = storeGet("pregsafe_history_v1", []);
     if (!Array.isArray(hist)) hist = [];
@@ -1067,6 +1143,20 @@
       });
     }
   }
+  function collectIptp() { return iptpDates.slice().sort(); }
+  function renderIptpList() {
+    var ul = $("iptp-list"); if (!ul) return;
+    ul.innerHTML = iptpDates.map(function (v, idx) {
+      return '<li><span>IPTp-SP dose · ' + esc(fmtDateTime(v)) + '</span><button type="button" data-remove-iptp="' + idx + '" aria-label="Remove IPTp dose">×</button></li>';
+    }).join("");
+    var btns = ul.querySelectorAll("[data-remove-iptp]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function () {
+        iptpDates.splice(Number(this.getAttribute("data-remove-iptp")), 1);
+        renderIptpList(); updateMessagePreview();
+      });
+    }
+  }
   function buildVaccineRows() {
     var wrap = $("vaccine-list"); if (!wrap) return;
     wrap.innerHTML = VACCINES.map(function (name, idx) {
@@ -1115,6 +1205,12 @@
         lines.push("- " + parts.join(" · "));
       });
     }
+    var iptp = collectIptp();
+    if (iptp.length) {
+      lines.push("");
+      lines.push("IPTp-SP malaria-prevention doses in pregnancy (as scheduled by your care team):");
+      iptp.forEach(function (v) { lines.push("- IPTp-SP dose · " + fmtDateTime(v)); });
+    }
     if (notes) { lines.push(""); lines.push("Notes: " + notes); }
     lines.push("");
     lines.push("Please bring your ANC card and medicine list to each visit. If you have questions about a medicine in pregnancy, ask your doctor/pharmacist — do not stop prescribed medicines on your own.");
@@ -1146,6 +1242,9 @@
     collectVaccines().forEach(function (v) {
       if (v.due) events.push({ start: v.due, summary: "Vaccine due: " + v.name + " (confirm local schedule)", desc: "Vaccine reminder from PregSafe AI prototype. Confirm with local schedule/clinician." });
       if (v.given) events.push({ start: v.given, summary: "Vaccine given: " + v.name, desc: "Recorded in PregSafe AI prototype." });
+    });
+    collectIptp().forEach(function (v) {
+      events.push({ start: v, summary: "IPTp-SP malaria prophylaxis dose (pregnancy)", desc: "IPTp-SP dose scheduled by your care team (WHO: from week 13, monthly at ANC contacts, target at least 3 doses). Confirm with your provider." });
     });
     if (!events.length) { setRemStatus("Add at least one ANC visit or vaccine date first, then download the calendar."); return; }
     var now = new Date();
@@ -1194,6 +1293,7 @@
       if ($("phone")) $("phone").value = r.phone || "";
       if ($("rem-notes")) $("rem-notes").value = r.notes || "";
       ancVisits = (r.anc || []).slice();
+      iptpDates = (r.iptp || []).slice(); renderIptpList();
       if (ancVisits.length && $("next-anc")) $("next-anc").value = ancVisits[0];
       renderAncList();
       setRemStatus("Reminder loaded into the form above.");
@@ -1216,6 +1316,15 @@
       if (ancVisits.indexOf(v) === -1) ancVisits.push(v);
       ancVisits.sort(); renderAncList(); updateMessagePreview();
       setRemStatus("ANC visit added: " + fmtDateTime(v));
+    });
+
+    var addIptpBtn = $("add-iptp");
+    if (addIptpBtn) addIptpBtn.addEventListener("click", function () {
+      var v = $("iptp-date") ? $("iptp-date").value : "";
+      if (!v) { setRemStatus("Pick an IPTp-SP dose date first (scheduled by the care team from week 13, monthly)."); return; }
+      if (iptpDates.indexOf(v) === -1) iptpDates.push(v);
+      iptpDates.sort(); renderIptpList(); updateMessagePreview();
+      setRemStatus("IPTp-SP dose added: " + fmtDateTime(v) + " — target at least 3 monthly doses from the second trimester, as your provider schedules.");
     });
 
     var wa = $("btn-whatsapp");
@@ -1255,7 +1364,7 @@
         mother: $("mother-name") ? $("mother-name").value.trim() : "",
         phone: $("phone") ? $("phone").value.trim() : "",
         notes: $("rem-notes") ? $("rem-notes").value.trim() : "",
-        anc: collectAncVisits(), vaccines: collectVaccines(),
+        anc: collectAncVisits(), vaccines: collectVaccines(), iptp: collectIptp(),
         message: generateMessage()
       };
       data.unshift(entry);
@@ -1264,7 +1373,7 @@
     });
     var refresh = $("btn-refresh-preview");
     if (refresh) refresh.addEventListener("click", function () { updateMessagePreview(); setRemStatus("Preview refreshed."); });
-    renderAncList(); renderSavedReminders(); updateMessagePreview();
+    renderAncList(); renderIptpList(); renderSavedReminders(); updateMessagePreview();
   }
   function fallbackCopy(text) {
     try {
@@ -1373,6 +1482,7 @@
     renderHerbs();
     initAssistant();
     initProfessionals();
+    initWomensHealth();
     var medMic = $("med-mic");
     if (medMic) medMic.addEventListener("click", function () {
       startRecognition(function (transcript) {
@@ -1391,7 +1501,9 @@
     var gotoScan = $("goto-scan");
     if (gotoScan) gotoScan.addEventListener("click", function () { showTab(2); });
 
-    showTab(1);
+    // Deep links from the welcome page: #check #reminders #findcare #womens
+    var hashTab = { "#check": 1, "#reminders": 3, "#findcare": 5, "#womens": 6 };
+    showTab(hashTab[window.location.hash] || 1);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

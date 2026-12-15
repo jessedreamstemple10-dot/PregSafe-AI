@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PregSafe AI — Safer choices for Nigerian mothers</title>
+<meta name="description" content="PregSafe AI helps Nigerian women check medicines in pregnancy by name, scan or voice — and stay on track for antenatal care, IPTp malaria prophylaxis and vaccinations, before, during and after pregnancy.">
+<!--
+  PregSafe AI public welcome page. Public URL (after push):
+  https://jessedreamstemple10-dot.github.io/PregSafe-AI/home/
+  Root /PregSafe-AI/ redirects here. Demo-links hub remains at /landing/.
+-->
+<style>
+  :root{--teal:#0f766e;--teal-dark:#0b4f4a;--aqua:#e6f4f1;--mint:#f6fbf9;--ink:#17323f;--muted:#52707d;--line:#cfe3dc;--coral:#e8836b;--coral-dark:#9a3b26;--amber:#b45309;--red:#b91c1c}
+  *{box-sizing:border-box} html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--mint);color:var(--ink);line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+  header{background:linear-gradient(135deg,var(--teal-dark),var(--teal) 58%,var(--coral-dark));color:#fff}
+  .nav{display:flex;align-items:center;gap:12px;padding:14px 0;flex-wrap:wrap}
+  .nav .sp{flex:1}
+  .nav a{color:#fff;text-decoration:none;font-weight:700;font-size:.92rem;padding:7px 10px;border-radius:9px}
+  .nav a:hover{background:rgba(255,255,255,.16)}
+  .hero{padding:26px 0 44px;text-align:center}
+  .hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.12;margin:14px auto 10px;max-width:900px}
+  .hero p{max-width:820px;margin:0 auto;color:#e6fffa;font-size:1.12rem}
+  .stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .stat{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px 16px;min-width:170px}
+  .stat b{display:block;font-size:1.45rem}
+  .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+  .btn{display:inline-flex;align-items:center;gap:9px;background:#fff;color:var(--teal-dark);text-decoration:none;font-weight:800;padding:13px 20px;border-radius:12px;transition:transform .18s ease,box-shadow .18s ease}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(0,0,0,.22)}
+  .btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.65)}
+  section{padding:34px 0 6px}
+  .eyebrow{color:var(--coral-dark);font-weight:800;letter-spacing:.14em;font-size:.8rem;text-transform:uppercase;text-align:center}
+  h2{text-align:center;margin:6px 0 8px;font-size:clamp(1.5rem,3.4vw,2.1rem);color:var(--teal-dark)}
+  .lead{text-align:center;color:var(--muted);max-width:820px;margin:0 auto 20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 4px 18px rgba(15,118,110,.06);transition:transform .22s ease,box-shadow .22s ease;display:flex;flex-direction:column}
+  .card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,118,110,.16)}
+  .icon{width:52px;height:52px;border-radius:14px;background:var(--aqua);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+  .icon svg{width:28px;height:28px}
+  .card h3{margin:0 0 6px;font-size:1.12rem}
+  .card p{margin:0 0 14px;color:var(--muted);flex:1}
+  .btn.small{background:var(--teal);color:#fff;padding:10px 15px;font-size:.93rem;margin-top:auto;align-self:flex-start}
+  .btn.small.alt{background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal)}
+  .journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+  .stage{border-top:6px solid var(--teal);border-radius:16px;background:#fff;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px}
+  .stage.two{border-top-color:var(--coral)} .stage.three{border-top-color:var(--amber)}
+  .stage h3{margin:0 0 6px} .stage p{color:var(--muted);margin:0 0 8px}
+  .safety{background:#fff7e6;border:1px solid #f0d48a;border-left:6px solid var(--amber);border-radius:12px;padding:14px 16px;max-width:880px;margin:8px auto 0}
+  .goal{background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;border-radius:20px;padding:26px;text-align:center}
+  .goal b.big{display:block;font-size:clamp(1.7rem,4vw,2.4rem)}
+  footer{color:var(--muted);font-size:.9rem;padding:28px 0 40px;text-align:center}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="nav">
+      <img src="../assets/logo.svg" alt="PregSafe AI logo" width="44" height="44" style="border-radius:12px;background:#fff">
+      <strong>PregSafe AI</strong>
+      <span class="sp"></span>
+      <a href="#journey">Your journey</a><a href="#features">What it does</a><a href="#malaria">Malaria goal</a>
+      <a href="../register/index.html">For professionals</a>
+    </div>
+    <div class="hero">
+      <h1>No mother should have to guess<br>whether a medicine is safe.</h1>
+      <p>PregSafe AI helps Nigerian women check a medicine in seconds — by name, scan or voice — adjusted for their pregnancy week, conditions, other medicines, herbs and foods. Then it keeps them on track for antenatal care, malaria prevention (IPTp) and vaccinations — before pregnancy, during pregnancy, and for their baby’s first years.</p>
+      <div class="stats">
+        <div class="stat"><b>572</b>maternal deaths / 100,000<br>births in Nigeria</div>
+        <div class="stat"><b>50–85%</b>of pregnant women<br>self-medicate</div>
+        <div class="stat"><b>32%</b>could identify harmful<br>drugs (Ibadan study)</div>
+        <div class="stat"><b>8 contacts</b>WHO antenatal standard —<br>most mothers miss it</div>
+      </div>
+      <div class="cta-row">
+        <a class="btn" href="../prototype/index.html#check">Check a medication</a>
+        <a class="btn ghost" href="../prototype/index.html#reminders">Set care reminders (HCP)</a>
+        <a class="btn ghost" href="https://pregsafe-ai.streamlit.app">Open Streamlit demo</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="journey">
+    <p class="eyebrow">One companion, every stage</p>
+    <h2>From preparing for pregnancy… to your child’s first years</h2>
+    <p class="lead">PregSafe follows a woman’s whole journey, so nothing falls between clinic visits.</p>
+    <div class="journey">
+      <article class="stage">
+        <h3>Preparing for pregnancy</h3>
+        <p>Track your cycle, period, predicted ovulation and fertile window — and plan a healthy start <em>before</em> conception, including folic-acid and medicine reviews with your provider.</p>
+        <a class="btn small" href="../prototype/index.html#womens">Try the cycle tracker</a>
+      </article>
+      <article class="stage two">
+        <h3>Pregnancy</h3>
+        <p>Check any medicine by name, scan or voice. Get trimester-aware cautions, interaction checks (drugs, herbs, foods), ANC visit reminders, IPTp malaria-prevention doses, and maternal vaccines (Td/Tdap and more).</p>
+        <a class="btn small" href="../prototype/index.html#check">Check a medicine</a>
+      </article>
+      <article class="stage three">
+        <h3>Birth &amp; the first years</h3>
+        <p>Postnatal and child-vaccine reminders — BCG, pentavalent, PCV, rotavirus, measles, yellow fever and the malaria vaccine (R21) — set by your child’s care team against the national EPI card.</p>
+        <a class="btn small alt" href="../prototype/index.html#reminders">See all vaccine reminders</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="features">
+    <p class="eyebrow">Tap an icon to go straight there</p>
+    <h2>What PregSafe does for you</h2>
+    <p class="lead">Everything below is a working demo. Tap a card to open that exact page.</p>
+    <div class="grid">
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M12 7v10M7.5 12h9"/></svg></div>
+        <h3>Check a medication</h3><p>Type, scan or speak the name. Get a clear category — lower risk, caution, or avoid — tuned to your week, with drug/herb/food interaction warnings in plain language.</p>
+        <a class="btn small" href="../prototype/index.html#check">Check now</a>
+      </article>
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg></div>
+        <h3>ANC, IPTp &amp; vaccine reminders</h3><p>Healthcare professionals set antenatal visits, IPTp-SP malaria-prevention doses, and every maternal &amp; child vaccine date — PregSafe delivers two-way WhatsApp/SMS reminders.</p>
+        <a class="btn small" href="../prototype/index.html#reminders">Set reminders</a>
+      </article>
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></div>
+        <h3>Cycle &amp; ovulation tracker</h3><p>Preparing for pregnancy? Enter your last period and cycle length to see your next period, predicted ovulation and fertile window — with honest uncertainty.</p>
+        <a class="btn small" href="../prototype/index.html#womens">Track my cycle</a>
+      </article>
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.4 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z"/></svg></div>
+        <h3>Find care &amp; notify a provider</h3><p>Matched, demo-verified professionals by need, language and city — with reasons shown. One tap notifies them on WhatsApp/SMS, two-way.</p>
+        <a class="btn small" href="../prototype/index.html#findcare">Find care</a>
+      </article>
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v7M8.5 11.5h7"/></svg></div>
+        <h3>For healthcare professionals</h3><p>Register your profile, share expert opinions that improve the model’s training data, and manage reviews, schedules and summaries in one workspace.</p>
+        <a class="btn small alt" href="../register/index.html">Register / give expert opinion</a>
+      </article>
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 14a8 8 0 0 1-14 4l-2-2M20 4v4h-4M4 20v-4h4"/></svg></div>
+        <h3>Streamlit demo &amp; AI assistant</h3><p>The same checks in the Streamlit app — with a voice assistant you can speak to and listen to, in a deep natural voice you can change.</p>
+        <a class="btn small alt" href="https://pregsafe-ai.streamlit.app">Open Streamlit</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="malaria">
+    <div class="goal">
+      <b class="big">Our malaria ambition: ≤ 50 cases per 1,000 live births</b>
+      <p style="max-width:860px;margin:10px auto 0">Malaria in pregnancy is preventable — and it still harms mothers and babies every day. PregSafe combines the standard mathematical models of malaria transmission (Ross–Macdonald / SEIR) with machine learning on antenatal data to target IPTp prevention, insecticide-treated nets and testing where risk is highest, and to track progress toward 50 per 1,000 live births in pilot communities. (Design-stage today — see the model plan in the repository.)</p>
+      <div class="cta-row">
+        <a class="btn" href="../prototype/index.html#womens">Try the malaria-risk &amp; IPTp tools</a>
+        <a class="btn ghost" href="../video/PregSafe_AI_Demo.mp4">Watch the 2½-min demo</a>
+      </div>
+    </div>
+    <div class="safety" role="note">
+      <strong>Safety first:</strong> PregSafe is an educational prototype — <strong>not medical advice</strong>. Historical FDA letter categories were replaced by narrative labelling in 2015 (PLLR). Always confirm with the current label and a doctor/pharmacist. Fever in pregnancy, heavy bleeding, severe headache, fits, or baby moving much less → seek care the same day.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="../assets/logo.svg" alt="" width="34" height="34" style="border-radius:9px;vertical-align:middle"> &nbsp;
+    PregSafe AI · For Nigerian mothers, wherever you are on the journey · <a href="../links/index.html">All works &amp; links</a> · <a href="../landing/index.html">Demo access &amp; QR codes</a>
+  </div>
+</footer>
+</body>
+</html>

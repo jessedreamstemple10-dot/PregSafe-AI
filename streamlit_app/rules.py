@@ -55,12 +55,20 @@ CONDITION_LABELS = {
 }
 
 VACCINES = [
-    "Influenza",
-    "Tdap (ideally 27-36 weeks, every pregnancy)",
-    "Td (tetanus/diphtheria — separate timing per HCP)",
-    "RSV (pregnancy)",
-    "Hepatitis B",
-    "COVID-19",
+    "Maternal · Influenza (in pregnancy)",
+    "Maternal · Tdap (ideally 27-36 weeks, every pregnancy)",
+    "Maternal · Td (tetanus/diphtheria — separate timing per HCP)",
+    "Maternal · COVID-19",
+    "Maternal · Hepatitis B (only if due)",
+    "Maternal · RSV in pregnancy (where advised)",
+    "Child · BCG (at birth)",
+    "Child · OPV (polio doses)",
+    "Child · Pentavalent (DPT-HepB-Hib)",
+    "Child · PCV (pneumococcal)",
+    "Child · Rotavirus",
+    "Child · Malaria vaccine R21 (5, 6, 7 & 15 months — confirm EPI card)",
+    "Child · Measles-containing vaccine",
+    "Child · Yellow fever",
 ]
 
 

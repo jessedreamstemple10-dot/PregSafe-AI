@@ -405,9 +405,9 @@ def ai_reply(raw):
 
 
 # -------------------------------------------------------------------- tabs --
-tab_check, tab_ai, tab_care, tab_scan, tab_rem, tab_hcp, tab_about = st.tabs(
-    ["Check a medication", "AI Assistant", "Find care", "Scan label", "ANC & vaccine reminders",
-     "For healthcare professionals", "About / PLLR score"])
+tab_check, tab_ai, tab_care, tab_women, tab_scan, tab_rem, tab_hcp, tab_reg, tab_about = st.tabs(
+    ["Check a medication", "AI Assistant", "Find care", "Women's health", "Scan label",
+     "ANC & vaccine reminders", "For healthcare professionals", "HCP registration", "About / PLLR score"])
 
 with tab_check:
     st.header("Check a medication")
@@ -752,6 +752,51 @@ with tab_care:
                 {"role": "assistant", "content": f"**{_who}** (simulated reply): {_reply}"})
             st.rerun()
 
+with tab_women:
+    st.header("Women's health — preparing for pregnancy & malaria prevention")
+    st.caption("For women planning a pregnancy, pregnant women, and the first years after birth. "
+               "Estimates only — not contraception, not a diagnosis.")
+    _wc1, _wc2 = st.columns(2)
+    with _wc1:
+        st.subheader("Cycle tracker · ovulation & next period")
+        _lmp = st.date_input("First day of your last period (LMP)", value=None, key="cycle_lmp")
+        _clen = st.slider("Usual days between periods", 21, 35, 28, key="cycle_len")
+        _plen = st.number_input("Period length (days)", 2, 10, 5, key="period_len")
+        if st.button("Predict my next cycle", key="cycle_calc"):
+            if _lmp is None:
+                st.warning("Pick your last period's first day first, then press Predict again.")
+            else:
+                from datetime import timedelta as _td
+                _next = _lmp + _td(days=int(_clen))
+                _ov = _next - _td(days=14)
+                st.success(f"**Next period (predicted):** {_next:%a %d %b %Y}")
+                st.write(f"- **Predicted ovulation:** {_ov:%a %d %b %Y} (about 14 days before your next period)")
+                st.write(f"- **Fertile window:** {_ov - _td(days=5):%a %d %b %Y} → {_ov + _td(days=1):%a %d %b %Y}")
+                st.write(f"- Following period: {_next + _td(days=int(_clen)):%a %d %b %Y} · Period length assumed ~{_plen} days")
+                st.caption("Cycles vary — stress, illness and breastfeeding change timing. Irregular/missed periods: see a clinician. If your period is late, use the pregnancy checker with this LMP date.")
+    with _wc2:
+        st.subheader("Malaria in pregnancy · risk factors & IPTp")
+        _factor_labels = {
+            "fever": "I have fever or chills now", "no-net": "I did not sleep under a treated net last night",
+            "rainy": "Rainy / high-transmission season", "first": "This is my first pregnancy",
+            "missed-iptp": "I have missed IPTp-SP doses or ANC visits", "prior": "Malaria earlier in this pregnancy",
+        }
+        _factors = st.multiselect("Tick what applies today", options=list(_factor_labels.keys()),
+                                  format_func=lambda k: _factor_labels[k])
+        if st.button("Assess my risk factors", key="malaria_assess"):
+            _weights = {"fever": 3, "no-net": 2, "rainy": 1, "first": 1, "missed-iptp": 2, "prior": 2}
+            _score = sum(_weights.get(f, 1) for f in _factors)
+            if _score >= 5:
+                st.error(f"**Higher attention needed (demo score {_score}).** Seek care / malaria testing today — especially with fever. Tell your ANC provider about missed IPTp or net use; do not self-treat.")
+            elif _score >= 2:
+                st.warning(f"**Moderate — tighten prevention (demo score {_score}).** Sleep under a treated net every night, confirm your next IPTp-SP date in the ANC & vaccine reminders tab, and test the same day if fever starts.")
+            else:
+                st.success(f"**Lower today — keep protecting (demo score {_score}).** Keep sleeping under a treated net, attend ANC contacts for IPTp-SP from week 13, and test promptly if fever develops.")
+            st.caption("Transparent rule-based demo score — not a trained malaria model and not a diagnosis. "
+                       "Programme goal (design): ≤50 malaria cases per 1,000 live births in pilot catchments — see docs/MALARIA_MODEL_DESIGN.md.")
+    st.info("**After birth:** use the **ANC & vaccine reminders** tab for your child's full schedule — BCG, OPV, pentavalent, PCV, "
+            "rotavirus, **malaria vaccine R21 (5, 6, 7 & 15 months)**, measles and yellow fever — each date set by the care team against the EPI card.")
+
 with tab_scan:
     st.header("Scan label / barcode")
     shot = st.camera_input("Take a photo of the label (camera)")
@@ -786,6 +831,15 @@ with tab_rem:
         if visit_date not in st.session_state["anc_visits"]:
             st.session_state["anc_visits"].append(visit_date)
     st.write("Visits:", ", ".join(str(v) for v in st.session_state.get("anc_visits", [])) or "none yet")
+    st.subheader("Malaria prevention in pregnancy · IPTp-SP doses")
+    st.caption("WHO: IPTp-SP from early second trimester (week 13), doses ≥1 month apart at ANC contacts — target at least 3. "
+               "The care team sets each date (not for women on cotrimoxazole prophylaxis).")
+    iptp_date = st.date_input("Add an IPTp-SP dose date", value=None, key="iptp_picker")
+    if st.button("Add IPTp dose") and iptp_date is not None:
+        st.session_state.setdefault("iptp_dates", [])
+        if iptp_date not in st.session_state["iptp_dates"]:
+            st.session_state["iptp_dates"].append(iptp_date)
+    st.write("IPTp-SP doses:", ", ".join(str(v) for v in st.session_state.get("iptp_dates", [])) or "none yet")
 
     st.subheader("Vaccines (confirm with local schedule)")
     vaccine_rows = []
@@ -805,6 +859,9 @@ with tab_rem:
     visits = st.session_state.get("anc_visits", [])
     if visits:
         lines.append("Your antenatal care visits: " + ", ".join(str(v) for v in sorted(visits)))
+    iptp_dates = st.session_state.get("iptp_dates", [])
+    if iptp_dates:
+        lines.append("IPTp-SP malaria-prevention doses: " + ", ".join(str(v) for v in sorted(iptp_dates)))
     for v in vaccine_rows:
         if not v["given"]:
             lines.append(f"Vaccine due ({v['name']}): {v['due']}")
@@ -822,6 +879,7 @@ with tab_rem:
         c2.link_button("Open SMS app", f"sms:?&body={quote(message)}")
     events = [(f"ANC visit — {facility or 'PregSafe'}", v) for v in visits]
     events += [(f"Vaccine due: {v['name']}", v["due"]) for v in vaccine_rows if v["due"] and not v["given"]]
+    events += [("IPTp-SP malaria prophylaxis dose (pregnancy)", v) for v in iptp_dates]
     c3.download_button("Download calendar (.ics)", build_ics(events) if events else "No events yet",
                        file_name="pregsafe-reminders.ics", mime="text/calendar", disabled=not events)
     if st.button("Save reminders (this session)"):
@@ -847,6 +905,81 @@ with tab_hcp:
     st.text_area("Clinical / review notes (session only)", "", key="hcp_notes", height=140)
     st.caption("Print: use your browser's Print (Ctrl/Cmd+P). Production: this summary belongs in the "
                "medical record system with access control and audit logging — not in a demo session.")
+
+with tab_reg:
+    st.header("Register as a healthcare professional")
+    st.caption("Standard demo registration. Production verifies council registration (MDCN / Nursing & Midwifery / PCN) "
+               "before a verified badge is shown in Find Care, and stores data securely under the NDPA.")
+    _r1, _r2 = st.columns(2)
+    _reg_name = _r1.text_input("Full name (as registered) *", "", key="reg_name")
+    _reg_prof = _r1.selectbox("Profession *", ["", "Obstetrician-Gynaecologist", "Family Physician", "General Practitioner",
+                                              "Nurse-Midwife", "Community Health Nurse", "Clinical Pharmacist", "Pharmacist",
+                                              "Medical Laboratory Scientist", "Other"], key="reg_prof")
+    _reg_council = _r2.selectbox("Regulatory council *", ["", "Medical and Dental Council of Nigeria (MDCN)",
+                                                         "Nursing and Midwifery Council of Nigeria",
+                                                         "Pharmacists Council of Nigeria (PCN)",
+                                                         "Medical Laboratory Science Council of Nigeria", "Other"], key="reg_council")
+    _reg_number = _r2.text_input("Council registration number *", "", placeholder="Demo format e.g. NG-MED-00000", key="reg_number")
+    _r3, _r4 = st.columns(2)
+    _reg_facility = _r3.text_input("Facility / workplace", "", key="reg_facility")
+    _reg_city = _r4.text_input("City / town", "", key="reg_city")
+    _r5, _r6 = st.columns(2)
+    _reg_phone = _r5.text_input("WhatsApp / phone *", "", placeholder="+2348012345678", key="reg_phone")
+    _reg_email = _r6.text_input("Email (optional)", "", key="reg_email")
+    _reg_langs = st.multiselect("Languages you can consult in", ["English", "Yoruba", "Igbo", "Hausa", "Nigerian Pidgin"],
+                                default=["English"], key="reg_langs")
+    _reg_specs = st.text_input("Specialties / interests (comma separated)", "", placeholder="e.g. high-risk pregnancy, medication counselling", key="reg_specs")
+    _reg_avail = st.text_input("Availability", "", placeholder="e.g. Mon–Sat · 8:00–18:00", key="reg_avail")
+    _reg_consent = st.checkbox("I consent to patient notifications and to my de-identified expert opinions below being used to improve model training. *", key="reg_consent")
+    st.divider()
+    st.subheader("Expert opinion for model training")
+    st.caption("One drug at a time. A pharmacist curator reviews every opinion before it can influence training — "
+               "expert opinion is evidence, not automatic ground truth. Export below as CSV for `training/train_nb.py --expert-csv`.")
+    _e1, _e2 = st.columns(2)
+    _op_drug = _e1.text_input("Drug (generic name)", "", placeholder="e.g. metronidazole", key="op_drug")
+    _op_cat = _e2.selectbox("Your suggested pregnancy category", ["", "A", "B", "C", "D", "X"], key="op_cat")
+    _e3, _e4 = st.columns(2)
+    _op_conf = _e3.slider("Confidence (1 = low, 5 = very sure)", 1, 5, 3, key="op_conf")
+    _op_source = _e4.selectbox("Evidence source", ["BNF / local formulary", "FDA/PLLR drug label", "WHO guideline",
+                                                   "Journal evidence", "Clinical experience", "Other"], key="op_source")
+    _op_detail = st.text_input("Source detail (page / label section / reference)", "", key="op_detail")
+    _op_text = st.text_area("Your expert opinion (why this category? trimester notes? interactions?)", "", key="op_text")
+    if st.button("Submit registration + opinion", key="reg_submit"):
+        if not (_reg_name.strip() and _reg_prof and _reg_council and _reg_number.strip() and _reg_phone.strip()):
+            st.error("Please complete the required fields (*): name, profession, council, registration number and WhatsApp/phone.")
+        elif not _reg_consent:
+            st.error("Please tick the consent box so we may contact you and use de-identified expert opinions for training.")
+        else:
+            _app_id = "PREGS-" + uuid.uuid4().hex[:8].upper()
+            st.session_state.setdefault("registrations", []).append({
+                "application_id": _app_id, "name": _reg_name, "profession": _reg_prof, "council": _reg_council,
+                "registration_number": _reg_number, "facility": _reg_facility, "city": _reg_city,
+                "phone": _reg_phone, "email": _reg_email, "languages": _reg_langs,
+                "specialties": _reg_specs, "availability": _reg_avail, "status": "pending_demo_verification"})
+            if _op_drug.strip():
+                st.session_state.setdefault("expert_opinions", []).append({
+                    "application_id": _app_id, "reviewer": _reg_name, "profession": _reg_prof,
+                    "generic_name": _op_drug.strip(), "pregnancy_category": _op_cat or "Unknown",
+                    "confidence": _op_conf, "source": _op_source, "source_detail": _op_detail,
+                    "opinion": _op_text, "training_use_consent": True})
+            st.success(f"Application received (demo): **{_app_id}** — status: pending verification. "
+                       "In production, council registration is verified before your profile appears in Find Care.")
+            st.rerun()
+    _opinions = st.session_state.get("expert_opinions", [])
+    _regs = st.session_state.get("registrations", [])
+    st.caption(f"Submitted this session: {len(_regs)} registration(s), {len(_opinions)} expert opinion(s).")
+    if _opinions:
+        import csv as _csv
+        import io as _io
+        _buf = _io.StringIO()
+        _writer = _csv.DictWriter(_buf, fieldnames=["generic_name", "pregnancy_category", "drug_classes", "rx_otc", "source", "reviewer_id", "confidence", "opinion"])
+        _writer.writeheader()
+        for _o in _opinions:
+            _writer.writerow({"generic_name": _o["generic_name"], "pregnancy_category": _o["pregnancy_category"],
+                              "drug_classes": "", "rx_otc": "", "source": _o["source"],
+                              "reviewer_id": _o["application_id"], "confidence": _o["confidence"], "opinion": _o["opinion"]})
+        st.download_button("Download expert opinions (training CSV)", _buf.getvalue(),
+                           file_name="expert_opinions.csv", mime="text/csv", key="dl_opinions")
 
 with tab_about:
     st.header("About / PLLR-derived score")
