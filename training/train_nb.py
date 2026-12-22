@@ -43,20 +43,42 @@ def word_tokens(text):
     return re.findall(r"[a-z][a-z0-9\-]{2,}", (text or "").lower())
 
 
-def char_grams(name):
+def char_grams(name, ngram_range=(3, 5)):
     padded = f" {clean_name(name)} "
+    lo, hi = ngram_range
     grams = []
-    for n in (3, 4, 5):
+    for n in range(lo, hi + 1):
         grams.extend(padded[i:i + n] for i in range(max(0, len(padded) - n + 1)))
     return grams
 
 
-def features(row):
-    """Feature list for one dataset row (training-time layout)."""
-    grams = char_grams(row.get("generic_name") or row.get("drug_name") or "")
+BNF_FLAG_COLUMNS = ("crosses_placenta", "teratogen_signal", "trimester_specific", "pregnancy_contraindicated")
+
+
+def _bnf_value(row, key):
+    v = row.get(f"bnf_{key}") or row.get(key) or ""
+    return re.sub(r"[^a-z]", "", str(v).lower())
+
+
+def features(row, ngram_range=(3, 5)):
+    """Feature list for one dataset row (training-time layout).
+
+    v13: optional BNF curation tokens (tools/import_bnf.py / continuous_train
+    --bnf-csv) are appended ONLY when present, so rows without BNF columns
+    produce exactly the v12 feature list. At inference an unknown drug usually
+    has no BNF flags — those tokens are simply absent, as with any unseen token.
+    """
+    grams = char_grams(row.get("generic_name") or row.get("drug_name") or "", ngram_range)
     words = word_tokens(row.get("drug_classes", ""))
     rx = "rx_" + re.sub(r"[^a-z]", "", (row.get("rx_otc") or "").lower())
-    return grams + words + [rx]
+    extra = []
+    for w in word_tokens(row.get("bnf_drug_class", "")):
+        extra.append("bnfclass_" + w)
+    for key in BNF_FLAG_COLUMNS:
+        v = _bnf_value(row, key)
+        if v in ("yes", "no", "unknown"):
+            extra.append(f"bnf_{key}_{v}")
+    return grams + words + [rx] + extra
 
 
 def inference_features(name, drug_classes="", rx_otc=""):
@@ -72,27 +94,35 @@ def group_fold(generic_clean):
 
 
 class MultinomialNB:
-    def __init__(self, alpha=ALPHA):
+    def __init__(self, alpha=ALPHA, max_vocab=MAX_VOCAB, min_df=2, ngram_range=(3, 5)):
         self.alpha = alpha
+        self.max_vocab = max_vocab
+        self.min_df = min_df
+        self.ngram_range = tuple(ngram_range)
         self.classes = CLASSES
         self.tokens = []
         self.class_log_prior = {}
         self.token_log_prob = {}
 
-    def fit(self, rows):
+    def fit(self, rows, sample_weight_fn=None):
+        # Counter supports float weights; default weight 1 reproduces v1 behaviour.
         token_counts = {c: Counter() for c in self.classes}
         class_docs = Counter()
         token_totals = Counter()
         vocab_counts = Counter()
         for row in rows:
             label = row["y"]
-            class_docs[label] += 1
-            for tok in features(row):
-                token_counts[label][tok] += 1
-                token_totals[label] += 1
-                vocab_counts[tok] += 1
-        # vocabulary: tokens seen at least twice, capped by frequency
-        vocab = [t for t, n in vocab_counts.most_common() if n >= 2][:MAX_VOCAB]
+            if sample_weight_fn is not None:
+                w = float(sample_weight_fn(label))
+            else:
+                w = float(row.get("_weight", 1) or 1)
+            class_docs[label] += w
+            for tok in features(row, self.ngram_range):
+                token_counts[label][tok] += w
+                token_totals[label] += w
+                vocab_counts[tok] += w
+        # vocabulary: tokens seen at least min_df times, capped by frequency
+        vocab = [t for t, n in vocab_counts.most_common() if n >= self.min_df][:self.max_vocab]
         self.tokens = sorted(vocab)
         index = {t: i for i, t in enumerate(self.tokens)}
         total_docs = sum(class_docs.values())
@@ -124,6 +154,8 @@ class MultinomialNB:
         return {
             "model_type": "multinomial_naive_bayes_char_word",
             "alpha": self.alpha,
+            "hyperparams": {"alpha": self.alpha, "max_vocab": self.max_vocab,
+                            "min_df": self.min_df, "ngram_range": list(self.ngram_range)},
             "classes": self.classes,
             "tokens": self.tokens,
             "class_log_prior": {k: round(v, 4) for k, v in self.class_log_prior.items()},
@@ -136,7 +168,7 @@ def evaluate(model, rows):
     y_true = [r["y"] for r in rows]
     y_pred = []
     for r in rows:
-        proba = model.predict_proba_tokens(features(r))
+        proba = model.predict_proba_tokens(features(r, getattr(model, "ngram_range", (3, 5))))
         y_pred.append(max(proba, key=proba.get))
     labels = CLASSES
     per_class = {}

@@ -14,6 +14,14 @@ venv/
 *.joblib
 *.pkl
 
+# v12: real expert-opinion file carries licence numbers — keep it private/local.
+# Commit only the retrain outputs (model/metrics/changelog). Template is tracked:
+data/expert_opinions.csv
+data/expert_opinions_approved.csv
+data/bnf_curation.csv
+data/bnf_expert_candidates.csv
+training/output/
+
 # OS / editor noise
 .DS_Store
 Thumbs.db

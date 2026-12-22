@@ -1,0 +1,24 @@
+# PregSafe chat Worker — deploy: npm i -g wrangler (or npx wrangler) then
+#   npx wrangler login
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler deploy
+# See README.md in this folder + ../docs/USER_STEPS.md §B. Free tier: 100k req/day.
+name = "pregsafe-chat"
+main = "chat.js"
+compatibility_date = "2025-09-01"
+
+# Set ALLOWED_ORIGIN to your GitHub Pages origin once known, e.g.
+# ALLOWED_ORIGIN = "https://jessedreamstemple10-dot.github.io"
+# Leave "*" only for the first test, then restrict.
+[vars]
+ALLOWED_ORIGIN = "*"
+# A free-tier Gemini model available in YOUR Google AI Studio project at deploy
+# time. Check https://aistudio.google.com/rate-limit before choosing.
+GEMINI_MODEL = "gemini-2.5-flash"
+
+# Optional anonymous feedback sink (KV free tier exists). To enable:
+#   npx wrangler kv namespace create FEEDBACK
+# then uncomment and fill the id from the command output.
+# [[kv_namespaces]]
+# binding = "FEEDBACK"
+# id = "<paste-id-here>"

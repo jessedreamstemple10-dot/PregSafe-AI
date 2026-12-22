@@ -1,0 +1,2 @@
+generic_name,bnf_drug_class,crosses_placenta,teratogen_signal,trimester_specific,pregnancy_contraindicated,pregnancy_note_own_words,interaction_flags,source_edition_page,curated_by,reviewer_role,licence_no,verified,curated_date
+EXAMPLE-paracetamol,analgesic antipyretic,unknown,unknown,no,no,EXAMPLE ONLY replace with your own-words summary from a licensed BNF copy,key interaction flags in own words,British National Formulary edition/page e.g. 85 p.000,REPLACE WITH YOUR NAME,Pharmacist,REPLACE-WITH-REAL-LICENCE,true,2026-01-15

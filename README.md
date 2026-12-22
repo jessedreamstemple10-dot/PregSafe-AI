@@ -29,6 +29,53 @@ professional.
 | `backend/app.py` | FastAPI backend: `/health`, `/check`, `/reminders`, `/reminders/{id}/send` |
 | `backend/requirements.txt` | Backend dependencies |
 
+## v12 upgrades — no-cost, conversational, continuously trainable (21 Dec 2026)
+
+Spec: `docs/MASTER_PROMPT_V12.md` · Owner steps (API keys, deploys, data): `docs/USER_STEPS.md`
+· Training methods: `docs/TRAINING_GUIDE.md` · NAFDAC brands: `docs/NAFDAC_GREEN_BOOK.md`
+
+- **Patient frontend = static prototype** (`prototype/`, GitHub Pages): stateful assistant
+  with memory/follow-ups, multi-intent answers, clarifying questions, emergency bypass,
+  form-context injection, NB fallback in-browser (`nb.js` + generated `nb-model.js`,
+  parity-tested vs Python), Nigerian brand aliases (`brands.js` ← `data/nigerian_brands.csv`),
+  anonymised 👍/👎 feedback. Optional cloud LLM phrasing via `prototype/config.js`
+  `llmEndpoint` → Cloudflare Worker (`worker/`, key as secret, tool-grounded, falls
+  back to on-device). Works offline with no endpoint configured.
+- **Streamlit = professionals only**: new dashboard `streamlit_app/professional.py`
+  (gate/metrics, tuning leaderboard, verified expert queue, feedback counts, NAFDAC
+  coverage, retrain checklist; optional `PRO_PASSWORD` secret). Legacy `app.py` is
+  banner-labelled professional/demo and now merges the same Nigerian brands.
+- **Continuous training ($0, stdlib)**: `training/tune_nb.py` (grouped search over
+  α/vocab/min-df/n-grams/D-X boosts, safety-first ranking, ECE + abstention sweep) →
+  `training/continuous_train.py` (certified-HCP rows only, conflicts quarantined,
+  retrain + gate + changelog + exports to Streamlit **and** prototype). Tests:
+  `py training/test_continuous.py`. Backend gained anonymised `POST /feedback` +
+  `GET /feedback/summary`.
+- **Verified in-session (Edge headless + Python)**: assistant-core 22/22, full-page
+  conversation 8/8 (incl. clarifier slot-fill and emergency bypass), NB JS↔Python
+  parity 6/6 probes, Worker endpoints 6/6, training guardrails + tune smoke on
+  synthetic data. Real-data retraining needs your Kaggle CSV + expert opinions (§G
+  of USER_STEPS) — the served model/metrics are unchanged until you run it.
+
+Run the professional dashboard locally:
+`pip install -r streamlit_app/requirements.txt && streamlit run streamlit_app/professional.py`
+
+## v13 — BNF-enriched training, one link hub, owner-proof steps (21 Dec 2026)
+
+- **BNF utilization (lawful):** BNF via NICE is UK-eligible-only and third-party licensed, so
+  PregSafe uses pharmacist curation from a licensed copy (print/Medicines Complete), never scraping:
+  `data/bnf_curation.example.csv` → `tools/import_bnf.py` (verified-only) → enriched training CSV,
+  `prototype/bnf-notes.js`, expert-label candidates. `continuous_train.py`/`tune_nb.py` accept
+  `--bnf-csv`; BNF tokens enter NB features only when present. Guide: `docs/BNF_GUIDE.md`;
+  per-generic links: `data/bnf_links.csv` (56 generics). Free complements: BUMPS, EMA SmPCs, openFDA.
+- **Every link in one place:** `docs/LINKS.md` + rebuilt `links/index.html` hub — patient demos,
+  professional dashboard, and owner-step links (Gemini key, Cloudflare, Streamlit secrets, Kaggle,
+  NAFDAC Green Book, BNF licensing/BUMPS). Placeholders marked for your Worker/pro-app URLs.
+- **`PRO_PASSWORD` costs $0:** it is our own secret *name*; Community Cloud secrets (Advanced
+  settings during deploy / app Settings afterwards) are part of the free deploy flow.
+- **Owner steps rewritten:** `docs/USER_STEPS.md` now walks Sections 0/A–L click-by-click
+  (why → cost/time → exact clicks/commands → success check → fixes), including BNF §G.
+
 ## Access both frontends (links & QR codes)
 
 Open **`landing/index.html`** — one page with both QR codes, both URLs, and a

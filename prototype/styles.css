@@ -119,6 +119,8 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:6px}
 .ai-voice-row select{width:auto;max-width:100%;flex:1;padding:7px 9px}
 .ai-speak-toggle{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 .ai-mic.listening{background:var(--coral-dark)!important;color:#fff!important;border-color:var(--coral-dark)!important}
+.ai-feedback{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.ai-feedback-btn{margin-left:6px;padding:4px 10px;font-size:.78rem}
 /* Find-care professional cards */
 .prof-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;background:#fff;transition:transform .2s ease,box-shadow .2s ease}
 .prof-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,118,110,.14)}

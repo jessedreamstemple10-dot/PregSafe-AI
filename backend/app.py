@@ -332,6 +332,18 @@ class ExpertOpinionIn(BaseModel):
     training_use_consent: bool = False
 
 
+class FeedbackIn(BaseModel):
+    """Anonymised assistant feedback event (patient frontend -> professional queue).
+
+    Deliberately has NO free-text message, name or phone fields: chat text is
+    health-adjacent data and is never stored by this demo loop."""
+    verdict: str = ""          # helpful | not_helpful
+    source: str = ""           # local | llm
+    decision: str = ""         # LOOKUP | ML_ACCEPT | ML_CAUTION | NO_MATCH | EMERGENCY | INFO ...
+    drug: str = ""             # matched generic, if any
+    intents: list[str] = []
+
+
 def rank_professionals(need: str = "general", language: str = "", location: str = ""):
     roles, tag_words = NEED_ROLES.get(need, NEED_ROLES["general"])
     out = []
@@ -577,3 +589,38 @@ def submit_expert_opinion(body: ExpertOpinionIn):
 @app.get("/expert-opinions")
 def list_expert_opinions():
     return {"opinions": EXPERT_OPINIONS}
+
+
+# ------------------------------------------------ anonymised feedback queue --
+# In-memory demo store (same pattern as reminders/expert opinions above).
+# Production: persist to a database with retention limits and export counts
+# only — see docs/TRAINING_GUIDE.md. Never store raw chat text here.
+FEEDBACK_EVENTS: list[dict] = []
+
+
+@app.post("/feedback")
+def submit_feedback(body: FeedbackIn):
+    if body.verdict not in ("helpful", "not_helpful"):
+        raise HTTPException(422, "verdict must be helpful|not_helpful")
+    record = {**body.model_dump(), "created_at": datetime.utcnow().isoformat()}
+    FEEDBACK_EVENTS.append(record)
+    while len(FEEDBACK_EVENTS) > 500:
+        FEEDBACK_EVENTS.pop(0)
+    return {"stored": True, "n_events": len(FEEDBACK_EVENTS)}
+
+
+@app.get("/feedback/summary")
+def feedback_summary():
+    """Counts for the professional dashboard: verdict x decision, top drugs."""
+    from collections import Counter
+
+    verdicts = Counter(e["verdict"] for e in FEEDBACK_EVENTS)
+    decisions = Counter(e.get("decision", "") for e in FEEDBACK_EVENTS)
+    drugs = Counter(e.get("drug", "") for e in FEEDBACK_EVENTS if e.get("drug"))
+    return {
+        "n_events": len(FEEDBACK_EVENTS),
+        "by_verdict": dict(verdicts),
+        "by_decision": dict(decisions),
+        "top_drugs": drugs.most_common(10),
+        "note": "Demo in-memory store; anonymised events only, no chat text.",
+    }

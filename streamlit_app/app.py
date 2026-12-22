@@ -1,10 +1,15 @@
-"""PregSafe AI — Streamlit presentation frontend (demo/prototype).
+"""PregSafe AI — Streamlit frontend for PROFESSIONALS (demo/prototype).
+
+Since v12 the patient-facing website is the static prototype
+(../prototype/, GitHub Pages). This Streamlit app is kept for professional
+review/demo use; the review/training dashboard is professional.py.
 
 Run:  pip install -r requirements.txt && streamlit run app.py
 Docs: ../docs/DEPLOYMENT.md  |  Safety: educational demo only, NOT medical advice.
 Historical FDA letters A/B/C/D/X were removed in 2015 (PLLR narrative labelling).
 """
 
+import csv
 import io
 import json
 import os
@@ -77,6 +82,45 @@ DISCLAIMER = (
 )
 
 
+def load_nigerian_brands():
+    """Brand->generic aliases from data/nigerian_brands.csv (NAFDAC seed/import).
+
+    Gap rows (status gap_not_in_db) are excluded: those generics have no curated
+    safety entry yet, so matching a brand to them would imply data we do not have."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(here, "..", "data", "nigerian_brands.csv"),
+        os.path.join(os.getcwd(), "data", "nigerian_brands.csv"),
+        os.path.join(os.getcwd(), "PregSafe-AI", "data", "nigerian_brands.csv"),
+    ]
+    mapping = {}
+    for path in candidates:
+        if os.path.exists(path):
+            with open(path, newline="", encoding="utf-8-sig") as fh:
+                for row in csv.DictReader(fh):
+                    if str(row.get("status", "")).strip().lower() == "gap_not_in_db":
+                        continue
+                    g = str(row.get("generic", "")).strip().lower()
+                    b = str(row.get("brand", "")).strip()
+                    if g and b:
+                        mapping.setdefault(g, [])
+                        if b.lower() not in {x.lower() for x in mapping[g]}:
+                            mapping[g].append(b)
+            break
+    return mapping
+
+
+def merge_nigerian_brands(drugs):
+    aliases = load_nigerian_brands()
+    for d in drugs:
+        g = str(d.get("generic", "")).strip().lower()
+        brands = d.setdefault("brands", [])
+        for b in aliases.get(g, []):
+            if b.lower() not in {x.lower() for x in brands}:
+                brands.append(b)
+    return drugs
+
+
 @st.cache_data
 def load_drugs():
     here = os.path.dirname(os.path.abspath(__file__))
@@ -89,7 +133,7 @@ def load_drugs():
     for path in candidates:
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh:
-                return json.load(fh)
+                return merge_nigerian_brands(json.load(fh))
     return [
         {"name": "Paracetamol", "generic": "paracetamol", "brands": ["Panadol", "Tylenol"],
          "category": "B*", "classes": ["analgesic"], "rx_otc": "OTC",
@@ -196,8 +240,9 @@ def build_ics(events):
 
 
 # ------------------------------------------------------------------ sidebar --
-st.sidebar.title("PregSafe AI")
-st.sidebar.caption("Demo prototype — not medical advice")
+st.sidebar.title("PregSafe AI — Professionals")
+st.sidebar.caption("Professional/demo Streamlit. Patients & the public should use the static prototype (link below). Demo only — not medical advice.")
+st.sidebar.link_button("👉 Patient website (static prototype)", cfg.STATIC_URL)
 st.sidebar.markdown('<p class="ps-eyebrow">Step 1 · Your pregnancy</p>', unsafe_allow_html=True)
 weeks = st.sidebar.slider(
     "Gestational age (weeks)", 0, 42, 12,

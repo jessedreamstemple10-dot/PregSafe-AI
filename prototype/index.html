@@ -380,7 +380,7 @@
   <div class="wrap">
     <p><strong>Disclaimer:</strong> PregSafe AI prototype is for demo/educational use only and is <strong>not medical advice</strong>, diagnosis, or treatment. Historical FDA letter categories were removed by the FDA in 2015 (PLLR). Always confirm with your doctor/pharmacist and the current drug label. If you think an exposure may be harmful, contact a clinician urgently / seek emergency care.</p>
     <p>Data attribution: Prototype drug data derived from Kaggle “Drugs, Side Effects and Medical Condition” (drugs.com-based) historical FDA categories; verify with current FDA label (PLLR narrative). Unknown drug ⇒ “Cannot assess — ask your clinician/pharmacist”.</p>
-    <p class="muted">No data leaves this device in this prototype. Reminders are saved only in your browser (localStorage) unless you open WhatsApp/SMS yourself.</p>
+    <p class="muted">By default no data leaves this device in this prototype (reminders and assistant feedback are saved only in your browser unless you open WhatsApp/SMS yourself). If the site owner enables the cloud AI endpoint in <code>prototype/config.js</code>, your chat message and the checked-database result (no name/phone) are sent to that endpoint — the assistant status line inside the chat says which mode is active.</p>
   </div>
 </footer>
 
@@ -405,6 +405,7 @@
     <button type="button" id="ai-mic" class="btn secondary" aria-label="Speak your question to the assistant">Speak</button>
   </div>
   <p id="ai-voice-status" class="hint" style="margin:0;padding:0 12px 4px;background:#fff">Tip: tap <strong>Speak</strong> and ask by voice — no typing needed. Deep natural voice is selected first.</p>
+  <p id="ai-mode-status" class="hint" style="margin:0;padding:0 12px 4px;background:#fff">Mode: on-device assistant.</p>
   <div class="ai-chips">
     <button type="button" data-ai-q="How do I fill this form?">How do I fill this form?</button>
     <button type="button" data-ai-q="Can I take Ibuprofen at 24 weeks?">Check Ibuprofen @24w</button>
@@ -421,6 +422,12 @@
 </section>
 
 <script src="data.js"></script>
+<script src="brands.js"></script>
+<script src="bnf-notes.js"></script>
+<script src="nb-model.js"></script>
+<script src="nb.js"></script>
+<script src="assistant-core.js"></script>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

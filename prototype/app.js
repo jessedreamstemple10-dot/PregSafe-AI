@@ -457,113 +457,355 @@
   var aiOpened = false;
   function aiAdd(role, html) {
     var box = $("ai-messages");
-    if (!box) return;
+    if (!box) return null;
     var div = document.createElement("div");
     div.className = "ai-msg " + role;
     div.innerHTML = html;
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+    return div;
   }
-  function aiDrugReply(drug, weeks) {
+  // ---------- Stateful assistant: memory + multi-intent + clarifying questions ----------
+  // Facts still come ONLY from: checked lookup -> rules -> ML fallback with abstention.
+  // Optional LLM (config.js llmEndpoint -> Cloudflare Worker) may rephrase the tool
+  // result in aiSend(); it never decides a category. No endpoint => this local path.
+  var aiState = storeGet("pregsafe_ai_state", null) || { pending: null, lastGeneric: "", history: [] };
+  if (!aiState.history) aiState.history = [];
+  var lastToolResult = null;
+  function aiSaveState() { try { storeSet("pregsafe_ai_state", aiState); } catch (e) { /* private mode */ } }
+  function aiFindDrug(generic) {
+    var hit = null;
+    (window.PREGSAFE_DRUGS || []).forEach(function (d) { if (!hit && norm(d.generic) === norm(generic)) hit = d; });
+    return hit;
+  }
+  function aiFormContext() {
+    return {
+      weeks: $("weeks-num") ? Number($("weeks-num").value) : null,
+      formDrug: $("med-name") ? $("med-name").value.trim() : "",
+      conditions: checkedConditions(),
+      currentMeds: currentMeds.slice(),
+      herbs: herbs.slice(),
+      foods: checkedFoods()
+    };
+  }
+  function aiDrugReply(drug, weeks, extraMeds) {
     var cat = categoryInfo(drug);
     var action = window.PREGSAFE_RULES.actions[cat.key] || window.PREGSAFE_RULES.actions.unknown;
     var out = "<strong>" + esc(drug.name) + "</strong> — historical Category <strong>" + esc(drug.category) + "</strong><br>" + esc(action);
     var tw = trimesterWarnings(drug, weeks);
     if (tw.length) out += "<br><br><strong>For " + esc(window.PREGSAFE_RULES.trimesterLabel(weeks)) + ":</strong><ul>" + tw.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+    var condFlags = [];
+    if (drug.avoidIf) checkedConditions().forEach(function (c) {
+      (drug.avoidIf || []).forEach(function (a) { if (norm(a) === norm(c)) condFlags.push(c); });
+      if (extraMeds) extraMeds.forEach(function (em) { if (norm(em) === norm(c)) condFlags.push(c); });
+    });
+    if (condFlags.length) out += "<br><br><strong>Condition caution from the form:</strong> " + condFlags.map(function (c) { return esc(CONDITION_LABELS[c] || c); }).join(", ") + " — discuss before use.";
+    var pushed = 0;
+    if (extraMeds) extraMeds.forEach(function (em) { currentMeds.push(em); pushed++; });
+    var inters = interactionWarnings(drug);
+    while (pushed > 0) { currentMeds.pop(); pushed--; }
+    if (inters.length) out += "<br><br><strong>Possible interaction with medicine(s) you listed:</strong><ul>" + inters.map(function (w) { return "<li><strong>" + esc(w.withMed) + "</strong> — check with pharmacist/clinician (matched: " + esc(w.basis) + ")</li>"; }).join("") + "</ul>Do not stop any prescribed medicine on your own.";
     var hf = herbFoodWarnings(drug);
     if (hf.length) out += "<br><strong>Herb/food cautions:</strong><ul>" + hf.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
     if (cat.key === "C" || cat.key === "D" || cat.key === "X" || cat.key === "special") {
       out += "<br><br><strong>Recommended:</strong> talk to a <strong>pharmacist or your ANC provider before taking it</strong> — open <strong>Tab 5 · Find care</strong> and tap “Notify this provider” on a matching pharmacist/doctor; they can reply on WhatsApp/SMS.";
     } else if (cat.key === "A" || cat.key === "B") {
       out += "<br><br><strong>Recommended:</strong> still confirm dose/duration with your pharmacist or ANC provider, especially if this is a new medicine for you.";
+    } else if (cat.key === "unknown") {
+      out += "<br><br><strong>Recommended:</strong> this medicine is in our list but has <strong>no historical category assigned</strong> — a pharmacist/clinician must review the current label/guidance before use.";
     }
-    // Typed weeks in the chat (e.g. "at 24 weeks") override the form slider.
     out += "<br><br><span class=\"hint\">I’ve filled this from our checked database. Press <strong>Check medication</strong> on the form for the full result, and confirm with a pharmacist/clinician before use.</span>";
     return out;
   }
-  function aiReply(raw) {
+  function aiHowtoSection() {
+    return "Here’s the guided flow — one step at a time:<ul>" +
+      "<li><strong>Step 1 ⬇ Pregnancy timing:</strong> enter your weeks (or LMP date) in the Pregnancy timing section.</li>" +
+      "<li><strong>Step 2 ⬇ About you:</strong> tick conditions; add other medicines, herbs and foods — or leave blank.</li>" +
+      "<li><strong>Step 3 ⬇ Medicine:</strong> type the name (lists are A–Z), dose if you know it. Nigerian brands like Panadol or Coartem work too.</li>" +
+      "<li><strong>Step 4 ⬇ Check:</strong> press <strong>Check medication</strong> and read <em>What we found → What to do next</em>.</li></ul>" +
+      "Tip: tap the chip “Check Ibuprofen @24w” below, or ask me two things at once — e.g. <em>“Ibuprofen at 24 weeks, and does it clash with lisinopril?”</em>";
+  }
+  function aiCategorySection(letter) {
+    var expl = {
+      A: "Adequate, well-controlled human studies showed no fetal risk (historical). Very few drugs are A.",
+      B: "Animal studies were reassuring and human risk was not confirmed (historical). Still confirm dose with a clinician.",
+      C: "Risk cannot be ruled out — animal risk found or no adequate human studies. Use only if benefit outweighs risk; talk to your doctor/pharmacist first.",
+      D: "Positive evidence of fetal risk. Avoid unless a specialist judges the benefit greater than the risk. Never stop a prescribed drug suddenly on your own.",
+      X: "Contraindicated in pregnancy — do not use. If you already took it, contact a clinician urgently."
+    };
+    return "<strong>Historical Category " + letter + ":</strong> " + expl[letter] + "<br><br><span class=\"hint\">Remember: FDA removed these letters in 2015 (PLLR narrative labelling) — always check the current label with a clinician/pharmacist.</span>";
+  }
+  function aiFindCareSection(raw) {
     var t = " " + norm(raw) + " ";
-    var weeks = $("weeks-num") ? Number($("weeks-num").value) : NaN;
-    var wm = norm(raw).match(/(\d{1,2})\s*weeks?/);
-    if (wm) weeks = Number(wm[1]);
-    if (/\b(hi|hello|hey)\b/.test(t) && norm(raw).length < 24) {
-      return "Hello! I’m the PregSafe Assistant. I can explain how to fill the form, what a category means, or check a medicine against our database. Try: <em>“How do I fill this form?”</em> or <em>“Can I take Ibuprofen at 24 weeks?”</em>";
+    var needId2 = "general";
+    if (t.indexOf("hypertension") !== -1 || t.indexOf("blood pressure") !== -1) needId2 = "hypertension";
+    else if (t.indexOf("diabetes") !== -1 || t.indexOf("sugar") !== -1) needId2 = "diabetes";
+    else if (t.indexOf("vaccin") !== -1 || t.indexOf("tdap") !== -1) needId2 = "vaccines";
+    else if (t.indexOf("high-risk") !== -1 || t.indexOf("high risk") !== -1) needId2 = "highrisk";
+    else if (t.indexOf("medicine") !== -1 || t.indexOf("drug") !== -1 || t.indexOf("interaction") !== -1 || t.indexOf("herb") !== -1) needId2 = "medication";
+    var lang2 = "";
+    ["Yoruba", "Igbo", "Hausa", "Pidgin"].forEach(function (L) { if (t.indexOf(L.toLowerCase()) !== -1) lang2 = L === "Pidgin" ? "Nigerian Pidgin" : L; });
+    var top = rankedProfessionals(needId2, lang2, "").slice(0, 2);
+    var rec = "Based on what you described, I recommend (demo-verified profiles):<ul>" +
+      top.map(function (r) { return "<li><strong>" + esc(r.p.name) + "</strong> — " + esc(r.p.role) + ", " + esc(r.p.city) + " (" + esc(r.reasons.join(" · ")) + ")</li>"; }).join("") + "</ul>";
+    return rec + "Open <strong>Tab 5 · Find care</strong> ⬆ (top tabs) for the full ranked list — choose <strong>“" + esc(needLabel(needId2)) + "”</strong> as your need, then tap <strong>Notify this provider</strong> to message them on WhatsApp/SMS. Replies appear in the two-way conversation panel there. <span class=\"hint\">Emergency signs (bleeding, severe headache, fits, baby moving much less) → emergency care now, don’t wait for a reply.</span>";
+  }
+  function aiHerbSection(drug, weeks) {
+    var base = "Key herb &amp; food cautions in PregSafe:<ul>" +
+      "<li><strong>St John’s wort</strong> — lowers many drug levels (CYP induction); dangerous with SSRIs.</li>" +
+      "<li><strong>Grapefruit</strong> × statins — levels surge (CYP3A4).</li>" +
+      "<li><strong>Calcium/iron near levothyroxine</strong> — blocks absorption; separate by hours.</li>" +
+      "<li><strong>Vitamin-K foods × warfarin</strong> — keep intake consistent.</li>" +
+      "<li><strong>Alcohol</strong> × paracetamol/metronidazole/NSAIDs — liver, flushing and bleeding risks.</li>" +
+      "<li><strong>Unsafe herbs in pregnancy</strong> include dong quai, pennyroyal, blue/black cohosh and comfrey.</li></ul>";
+    if (drug) base += "<br>For <strong>" + esc(drug.name) + "</strong> specifically:" + aiDrugReply(drug, weeks);
+    else base += "<br>Tell me a medicine name as well (e.g. <em>“warfarin and leafy greens?”</em>) and I’ll check that pairing. Anything you tick/add on the form is also checked automatically.";
+    return base;
+  }
+  function aiDrugSection(rawText, weeks, extraMeds, parsed) {
+    var cleaned = rawText.replace(/\b(can i|take|taking|check|is|at|weeks?|week|\d+)\b/gi, " ").trim() || rawText;
+    var m = matchDrug(cleaned);
+    if (!m.drug) m = matchDrug(rawText);
+    if (m.drug && m.confidence === "fuzzy" && m.score >= 2) {
+      aiState.pending = { type: "drug_confirm", generic: m.drug.generic };
+      aiSaveState();
+      lastToolResult = { decision: "CLARIFY_DRUG", candidate: m.drug.generic, intents: parsed.intents };
+      return { html: "I want to be sure I checked the right medicine: did you mean <strong>" + esc(m.drug.name) + "</strong> (" + esc(m.drug.generic) + ")? Reply <strong>yes</strong>, or type the exact generic/brand name and I’ll check that one instead.", drug: null };
     }
-    if (t.indexOf("how") !== -1 && (t.indexOf("fill") !== -1 || t.indexOf("use") !== -1 || t.indexOf("start") !== -1 || t.indexOf("form") !== -1)) {
-      return "Here’s the guided flow — one step at a time:<ul>" +
-        "<li><strong>Step 1 ⬇ Pregnancy timing:</strong> enter your weeks (or LMP date) in the Pregnancy timing section.</li>" +
-        "<li><strong>Step 2 ⬇ About you:</strong> tick conditions; add other medicines, herbs and foods — or leave blank.</li>" +
-        "<li><strong>Step 3 ⬇ Medicine:</strong> type the name (lists are A–Z), dose if you know it.</li>" +
-        "<li><strong>Step 4 ⬇ Check:</strong> press <strong>Check medication</strong> and read <em>What we found → What to do next</em>.</li></ul>" +
-        "Tip: tap the chip “Check Ibuprofen @24w” below to see it work.";
+    if (m.drug) {
+      aiState.lastGeneric = m.drug.generic;
+      aiState.pending = null;
+      aiSaveState();
+      lastToolResult = { decision: "LOOKUP", drug: m.drug.generic, name: m.drug.name, category: m.drug.category, weeks: weeks, intents: parsed.intents };
+      return { html: aiDrugReply(m.drug, weeks, extraMeds), drug: m.drug };
     }
-    var catMatch = norm(raw).match(/category\s*([abcdx])\b/) || norm(raw).match(/what is\s*([abcdx])\s*($|[?.,])/) || norm(raw).match(/letter\s*([abcdx])\b/);
-    if (catMatch) {
-      var L = catMatch[1].toUpperCase();
-      var expl = {
-        A: "Adequate, well-controlled human studies showed no fetal risk (historical). Very few drugs are A.",
-        B: "Animal studies were reassuring and human risk was not confirmed (historical). Still confirm dose with a clinician.",
-        C: "Risk cannot be ruled out — animal risk found or no adequate human studies. Use only if benefit outweighs risk; talk to your doctor/pharmacist first.",
-        D: "Positive evidence of fetal risk. Avoid unless a specialist judges the benefit greater than the risk. Never stop a prescribed drug suddenly on your own.",
-        X: "Contraindicated in pregnancy — do not use. If you already took it, contact a clinician urgently."
-      };
-      return "<strong>Historical Category " + L + ":</strong> " + expl[L] + "<br><br><span class=\"hint\">Remember: FDA removed these letters in 2015 (PLLR narrative labelling) — always check the current label with a clinician/pharmacist.</span>";
+    // No lookup hit: ML fallback with abstention (never guesses "safe").
+    var ml = null;
+    try { if (window.PregSafeNB) ml = window.PregSafeNB.predict(cleaned || rawText, "", ""); } catch (e) { ml = null; }
+    if (ml && ml.decision === "ACCEPT") {
+      lastToolResult = { decision: "ML_ACCEPT", raw_category: ml.raw_category, confidence: ml.confidence, intents: parsed.intents };
+      return { html: "That medicine isn’t in our checked database, so this is a <strong>model estimate only</strong>: Category <strong>" + esc(ml.raw_category) + "</strong> (confidence " + Math.round(ml.confidence * 100) + "%, source: " + esc(ml.source) + "). Not a safety guarantee — confirm with a pharmacist/clinician before use.", drug: null };
     }
-    if (t.indexOf("tdap") !== -1 || (t.indexOf(" td ") !== -1 || t.indexOf("difference") !== -1 && t.indexOf("td") !== -1)) {
-      return "<strong>Tdap vs Td:</strong><ul><li><strong>Tdap</strong> (with pertussis): once in <em>every</em> pregnancy, ideally early weeks 27–36.</li><li><strong>Td</strong> (tetanus/diphtheria only): catch-up/boosters on a different spacing when earlier doses are incomplete.</li></ul>Open <strong>Tab 3 · ANC &amp; vaccine reminders</strong> — your healthcare professional sets each due date; PregSafe never chooses them for you.";
+    if (ml && ml.decision === "CAUTION_REVIEW") {
+      lastToolResult = { decision: "ML_CAUTION", raw_category: ml.raw_category, p_d_plus_x: ml.p_d_plus_x, intents: parsed.intents };
+      return { html: "That medicine isn’t in our checked database and the model <strong>escalated it for safety review</strong> (raw " + esc(ml.raw_category) + ", P(D)+P(X)=" + Math.round(ml.p_d_plus_x * 100) + "%). Please ask a pharmacist/clinician before use — I won’t guess it’s safe.", drug: null };
     }
-    if (t.indexOf("scan") !== -1 || t.indexOf("camera") !== -1 || t.indexOf("barcode") !== -1) {
-      return "To scan: open <strong>Tab 2 · Scan label</strong>, allow the camera, and point it at the barcode — or upload a photo, or type the code/name manually. A numeric barcode alone can’t identify a drug offline, so also type the drug name if asked.";
+    lastToolResult = { decision: "NO_MATCH", intents: parsed.intents };
+    return { html: "I couldn’t match a known medicine in that message. Please type the <strong>generic name</strong> (e.g. <em>paracetamol</em>, <em>amoxicillin</em>) or a known brand (e.g. <em>Panadol</em>, <em>Coartem</em>), plus your weeks — e.g. <em>“Can I take Ibuprofen at 24 weeks?”</em> If it isn’t in our database I’ll say “Cannot assess” rather than guess.", drug: null };
+  }
+  function aiReply(raw) {
+    var core = window.PregSafeAssistantCore;
+    var parsed = core ? core.parse(raw) : { intents: [], weeks: null, trimester: null, bareWeeks: null, emergency: null, asksWhy: false, asksAlternative: false, refersPrevious: false, mentionsOtherMeds: false, isShort: true, categoryLetter: null };
+    var ctx = aiFormContext();
+    var weeks = parsed.weeks !== null ? parsed.weeks : (ctx.weeks !== null && !isNaN(ctx.weeks) ? ctx.weeks : 12);
+    if (lastToolResult && lastToolResult.weeks) weeks = lastToolResult.weeks;
+    if (parsed.weeks !== null) weeks = parsed.weeks;
+
+    // 1) Emergency bypass — before everything, never routed to LLM phrasing.
+    if (parsed.emergency) {
+      aiState.pending = null; aiSaveState();
+      lastToolResult = { decision: "EMERGENCY", intents: ["emergency"] };
+      return "<strong>Please seek urgent care now.</strong> You mentioned <strong>" + esc(parsed.emergency) + "</strong>, which can be an emergency in pregnancy. Go to the nearest hospital/emergency unit or call your care provider immediately — do not wait for a chat reply. If you can, tell a family member or neighbour and go with someone.";
     }
-    if (t.indexOf("reminder") !== -1 || t.indexOf("visit") !== -1 || t.indexOf("vaccin") !== -1 || t.indexOf("whatsapp") !== -1 || t.indexOf("antenatal") !== -1 || t.indexOf("anc") !== -1) {
-      return "Reminders live in <strong>Tab 3</strong>: the healthcare professional enters the mother’s phone, ANC visit dates and vaccine due/given dates (Td and Tdap are separate items). You then preview the message and open <strong>WhatsApp/SMS</strong>, copy it, download a calendar file, or save it on this device.";
+
+    // 2) Pending clarifying-question slots (memory).
+    if (aiState.pending) {
+      var pend = aiState.pending;
+      if (pend.type === "weeks") {
+        var bw = parsed.bareWeeks !== null ? parsed.bareWeeks : parsed.weeks;
+        if (bw !== null) {
+          aiState.pending = null; aiSaveState();
+          var again = pend.drugText ? aiDrugSection(pend.drugText, bw, null, parsed) : null;
+          if (again && again.drug) return "<span class=\"hint\">Thanks — using <strong>" + bw + " weeks</strong> (" + esc(window.PREGSAFE_RULES.trimesterLabel(bw)) + ").</span><br><br>" + again.html;
+          return "Thanks — using <strong>" + bw + " weeks</strong>. Which medicine should I check? Type its generic or brand name.";
+        }
+      } else if (pend.type === "drug") {
+        aiState.pending = null; aiSaveState();
+        var dsec = aiDrugSection(raw, parsed.weeks !== null ? parsed.weeks : weeks, null, parsed);
+        return dsec.html;
+      } else if (pend.type === "drug_confirm") {
+        if (/^\s*(yes|y|yeah|correct|that'?s right|na so)\b/i.test(String(raw))) {
+          var cand = aiFindDrug(pend.generic);
+          aiState.pending = null; aiSaveState();
+          if (cand) { aiState.lastGeneric = cand.generic; aiSaveState(); lastToolResult = { decision: "LOOKUP", drug: cand.generic, category: cand.category, weeks: weeks, intents: parsed.intents }; return aiDrugReply(cand, weeks); }
+        }
+        aiState.pending = null; aiSaveState();
+        return aiDrugSection(raw, weeks, null, parsed).html;
+      } else if (pend.type === "othermeds") {
+        var extras = String(raw).split(/\s*(,|\+|\band\b)\s*/i).map(function (s) { return s.trim(); }).filter(Boolean);
+        var odrug = aiFindDrug(pend.generic || aiState.lastGeneric);
+        aiState.pending = null; aiSaveState();
+        if (odrug && extras.length) {
+          lastToolResult = { decision: "LOOKUP", drug: odrug.generic, category: odrug.category, weeks: weeks, extraMeds: extras, intents: parsed.intents };
+          return "<span class=\"hint\">Thanks — checking against: " + extras.map(esc).join(", ") + ".</span><br><br>" + aiDrugReply(odrug, weeks, extras) + "<br><br><span class=\"hint\">Tip: add these in Tab 1 “current medicines” so the main checker sees them too.</span>";
+        }
+        return "Please list the other medicine name(s), separated by commas.";
+      }
     }
-    if (t.indexOf("find") !== -1 && (t.indexOf("doctor") !== -1 || t.indexOf("care") !== -1 || t.indexOf("professional") !== -1 || t.indexOf("pharmacist") !== -1 || t.indexOf("midwife") !== -1 || t.indexOf("nurse") !== -1) ||
-        t.indexOf("recommend") !== -1 || t.indexOf("who should") !== -1 || t.indexOf("see a") !== -1) {
-      var needId2 = "general";
-      if (t.indexOf("hypertension") !== -1 || t.indexOf("blood pressure") !== -1) needId2 = "hypertension";
-      else if (t.indexOf("diabetes") !== -1 || t.indexOf("sugar") !== -1) needId2 = "diabetes";
-      else if (t.indexOf("vaccin") !== -1 || t.indexOf("tdap") !== -1) needId2 = "vaccines";
-      else if (t.indexOf("high-risk") !== -1 || t.indexOf("high risk") !== -1) needId2 = "highrisk";
-      else if (t.indexOf("medicine") !== -1 || t.indexOf("drug") !== -1 || t.indexOf("interaction") !== -1 || t.indexOf("herb") !== -1) needId2 = "medication";
-      var lang2 = "";
-      ["Yoruba", "Igbo", "Hausa", "Pidgin"].forEach(function (L) { if (t.indexOf(L.toLowerCase()) !== -1) lang2 = L === "Pidgin" ? "Nigerian Pidgin" : L; });
-      var top = rankedProfessionals(needId2, lang2, "").slice(0, 2);
-      var rec = "Based on what you described, I recommend (demo-verified profiles):<ul>" +
-        top.map(function (r) { return "<li><strong>" + esc(r.p.name) + "</strong> — " + esc(r.p.role) + ", " + esc(r.p.city) + " (" + esc(r.reasons.join(" · ")) + ")</li>"; }).join("") + "</ul>";
-      return rec + "Open <strong>Tab 5 · Find care</strong> ⬆ (top tabs) for the full ranked list — choose <strong>“" + esc(needLabel(needId2)) + "”</strong> as your need, then tap <strong>Notify this provider</strong> to message them on WhatsApp/SMS. Replies appear in the two-way conversation panel there. <span class=\"hint\">Emergency signs (bleeding, severe headache, fits, baby moving much less) → emergency care now, don’t wait for a reply.</span>";
+
+    var sections = [];
+    var intents = parsed.intents;
+
+    // Follow-ups using memory: "…and at 30 weeks?", "in third trimester?", "why?"
+    var lastDrug = aiState.lastGeneric ? aiFindDrug(aiState.lastGeneric) : null;
+    if (parsed.asksWhy && lastDrug) {
+      sections.push("<strong>Why — " + esc(lastDrug.name) + ":</strong> " + esc(lastDrug.categoryNote || "See the checked result below.") + "<br>" + aiDrugReply(lastDrug, weeks));
+    } else if ((parsed.weeks !== null || parsed.trimester !== null) && lastDrug && parsed.isShort) {
+      var fw = parsed.weeks !== null ? parsed.weeks : ({ 1: 10, 2: 20, 3: 32 })[parsed.trimester];
+      sections.push("<span class=\"hint\">Re-checking <strong>" + esc(lastDrug.name) + "</strong> at <strong>" + fw + " weeks</strong> (" + esc(window.PREGSAFE_RULES.trimesterLabel(fw)) + ").</span><br><br>" + aiDrugReply(lastDrug, fw));
+      lastToolResult = { decision: "LOOKUP", drug: lastDrug.generic, category: lastDrug.category, weeks: fw, intents: intents };
     }
-    var herbIntent = (t.indexOf("herb") !== -1 || t.indexOf("food") !== -1 || t.indexOf("grapefruit") !== -1 ||
-      t.indexOf("alcohol") !== -1 || t.indexOf("calcium") !== -1 || t.indexOf("vitamin k") !== -1 || t.indexOf("st john") !== -1);
-    var m = matchDrug(raw.replace(/\b(can i|take|taking|check|is|at|weeks?|week|\d+)\b/gi, " ").trim() || raw);
-    if (!m.drug) m = matchDrug(raw);
-    if (m.drug && !herbIntent) return aiDrugReply(m.drug, weeks);
-    if (herbIntent) {
-      var hf = herbFoodWarnings(m.drug);
-      var base = "Key herb &amp; food cautions in PregSafe:<ul>" +
-        "<li><strong>St John’s wort</strong> — lowers many drug levels (CYP induction); dangerous with SSRIs.</li>" +
-        "<li><strong>Grapefruit</strong> × statins — levels surge (CYP3A4).</li>" +
-        "<li><strong>Calcium/iron near levothyroxine</strong> — blocks absorption; separate by hours.</li>" +
-        "<li><strong>Vitamin-K foods × warfarin</strong> — keep intake consistent.</li>" +
-        "<li><strong>Alcohol</strong> × paracetamol/metronidazole/NSAIDs — liver, flushing and bleeding risks.</li>" +
-        "<li><strong>Unsafe herbs in pregnancy</strong> include dong quai, pennyroyal, blue/black cohosh and comfrey.</li></ul>";
-      if (m.drug) base += "<br>For <strong>" + esc(m.drug.name) + "</strong> specifically:" + aiDrugReply(m.drug, weeks);
-      else base += "<br>Tell me a medicine name as well (e.g. <em>“warfarin and leafy greens?”</em>) and I’ll check that pairing. Anything you tick/add on the form is also checked automatically.";
-      return base;
+
+    if (!sections.length && intents.indexOf("greeting") !== -1 && norm(raw).length < 24) {
+      lastToolResult = { decision: "INFO", intents: intents };
+      return "Hello! I’m the PregSafe Assistant. I remember what we discussed, I can answer several things in one message, and I’ll ask when something is missing. Try: <em>“How do I fill this form?”</em>, <em>“Can I take Ibuprofen at 24 weeks with lisinopril?”</em> or <em>“Can I take Panadol?”</em> (I’ll ask your weeks).";
     }
-    if (t.indexOf("safe") !== -1 || t.indexOf("take") !== -1 || t.indexOf("check") !== -1) {
-      return "I couldn’t match a known medicine in that message. Please type the <strong>generic name</strong> (e.g. <em>paracetamol</em>, <em>amoxicillin</em>) or a known brand (e.g. <em>Panadol</em>, <em>Coartem</em>), plus your weeks — e.g. <em>“Can I take Ibuprofen at 24 weeks?”</em> If it isn’t in our database I’ll say “Cannot assess” rather than guess.";
+
+    if (parsed.asksAlternative) {
+      sections.push("<strong>I can’t recommend a substitute medicine.</strong> Choosing a safer alternative depends on why the first medicine was prescribed, your dose and your health conditions — a pharmacist or your ANC provider must make that call. Tell me the medicine, your weeks and your conditions, and I’ll check the first one properly; then ask them: <em>“Is there a safer option for me?”</em>");
+      lastToolResult = { decision: "INFO", intents: intents };
     }
-    return "I can help with: <ul><li><strong>How to fill the form</strong> (step-by-step, with arrows)</li><li><strong>Checking a medicine</strong> — try <em>“Can I take sertraline at 12 weeks?”</em></li><li><strong>What A/B/C/D/X means</strong></li><li><strong>Herb &amp; food interactions</strong></li><li><strong>Td vs Tdap</strong> and ANC reminders</li></ul>What would you like to do first?";
+
+    if (intents.indexOf("howto") !== -1) sections.push(aiHowtoSection());
+    if (parsed.categoryLetter) sections.push(aiCategorySection(parsed.categoryLetter));
+    if (intents.indexOf("vaccine") !== -1) {
+      sections.push("<strong>Tdap vs Td:</strong><ul><li><strong>Tdap</strong> (with pertussis): once in <em>every</em> pregnancy, ideally early weeks 27–36.</li><li><strong>Td</strong> (tetanus/diphtheria only): catch-up/boosters on a different spacing when earlier doses are incomplete.</li></ul>Open <strong>Tab 3 · ANC &amp; vaccine reminders</strong> — your healthcare professional sets each due date; PregSafe never chooses them for you.");
+    }
+    if (intents.indexOf("scan") !== -1) {
+      sections.push("To scan: open <strong>Tab 2 · Scan label</strong>, allow the camera, and point it at the barcode — or upload a photo, or type the code/name manually. A numeric barcode alone can’t identify a drug offline, so also type the drug name if asked.");
+    }
+    if (intents.indexOf("reminder") !== -1 && intents.indexOf("vaccine") === -1) {
+      sections.push("Reminders live in <strong>Tab 3</strong>: the healthcare professional enters the mother’s phone, ANC visit dates and vaccine due/given dates (Td and Tdap are separate items). You then preview the message and open <strong>WhatsApp/SMS</strong>, copy it, download a calendar file, or save it on this device.");
+    }
+    if (intents.indexOf("findcare") !== -1) sections.push(aiFindCareSection(raw));
+
+    var drugSectionDone = false;
+    // Bare drug names ("Panadol?") carry no intent keywords: if nothing else
+    // matched, treat the message as a drug-check attempt (falls back to help
+    // list below when no drug matches either).
+    var wantsDrug = intents.indexOf("drugcheck") !== -1 || intents.indexOf("interaction") !== -1 || intents.length === 0;
+    if (wantsDrug) {
+      var herbIntent = intents.indexOf("herbfood") !== -1;
+      var matchedNow = null;
+      var cleaned0 = raw.replace(/\b(can i|take|taking|check|is|at|weeks?|week|\d+)\b/gi, " ").trim() || raw;
+      var pre = matchDrug(cleaned0);
+      if (!pre.drug) pre = matchDrug(raw);
+      matchedNow = pre.drug;
+      if (!matchedNow && parsed.refersPrevious && lastDrug) matchedNow = lastDrug;
+      if (matchedNow && !herbIntent) {
+        var produced = aiDrugSection(raw, weeks, null, parsed);
+        if (produced.drug) { sections.push(produced.html); drugSectionDone = true; }
+        else if (produced.html) { sections.push(produced.html); drugSectionDone = true; }
+        // Clarifying follow-ups after a known-drug answer:
+        if (parsed.weeks === null && !parsed.trimester) {
+          aiState.pending = { type: "weeks", drugText: raw };
+          aiSaveState();
+          sections.push("<span class=\"hint\">Quick check: I used <strong>" + weeks + " weeks</strong> from the form. How many weeks are you now? Reply like <em>“24 weeks”</em> and I’ll re-check the timing.</span>");
+        }
+        if (parsed.mentionsOtherMeds && !currentMeds.length) {
+          aiState.pending = { type: "othermeds", generic: matchedNow.generic };
+          aiSaveState();
+          sections.push("<span class=\"hint\">Which other medicine(s) do you take? Type the name(s) separated by commas, e.g. <em>“lisinopril”</em>, and I’ll check the pairing.</span>");
+        }
+      } else if (!matchedNow && parsed.refersPrevious && !lastDrug) {
+        aiState.pending = { type: "drug" };
+        aiSaveState();
+        sections.push("Which medicine do you mean by “it”? Type its <strong>generic name or brand</strong> (e.g. <em>ibuprofen</em>, <em>Panadol</em>, <em>Coartem</em>) and I’ll check it straight away.");
+        lastToolResult = { decision: "CLARIFY_DRUG", intents: intents };
+        drugSectionDone = true;
+      }
+    }
+    if (intents.indexOf("herbfood") !== -1 && !drugSectionDone) {
+      var hdrug = null;
+      var hm = matchDrug(raw.replace(/\b(can i|take|taking|check|is|at|weeks?|week|\d+)\b/gi, " ").trim() || raw);
+      if (!hm.drug) hm = matchDrug(raw);
+      hdrug = hm.drug;
+      sections.push(aiHerbSection(hdrug, weeks));
+      if (!lastToolResult || lastToolResult.decision === "INFO") lastToolResult = { decision: "INFO", intents: intents, drug: hdrug ? hdrug.generic : "" };
+    }
+
+    if (!sections.length) {
+      lastToolResult = { decision: "INFO", intents: intents };
+      return "I can help with: <ul><li><strong>Checking a medicine</strong> — try <em>“Can I take sertraline at 12 weeks?”</em> (or just <em>“Panadol?”</em> and I’ll ask your weeks)</li><li><strong>Two things at once</strong> — <em>“Ibuprofen at 24 weeks, and does it clash with lisinopril?”</em></li><li><strong>Follow-ups</strong> — <em>“and at 30 weeks?”</em>, <em>“why?”</em></li><li><strong>What A/B/C/D/X means</strong>, <strong>herb &amp; food interactions</strong>, <strong>Td vs Tdap</strong> and ANC reminders</li></ul>What would you like to do first?";
+    }
+    if (!lastToolResult) lastToolResult = { decision: "INFO", intents: intents };
+    var header = sections.length > 1 ? "<strong>You asked about several things — answering each part:</strong><br><br>" : "";
+    return header + sections.join("<br><hr><br>");
+  }
+  function aiStripHtml(html) {
+    var div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || "";
+  }
+  function aiRecordFeedback(verdict, source) {
+    var events = storeGet("pregsafe_feedback", []) || [];
+    events.push({
+      ts: new Date().toISOString(), verdict: verdict, source: source,
+      decision: lastToolResult ? lastToolResult.decision : "",
+      drug: (lastToolResult && lastToolResult.drug) || "",
+      intents: (lastToolResult && lastToolResult.intents) || []
+    });
+    while (events.length > 100) events.shift();
+    try { storeSet("pregsafe_feedback", events); } catch (e) { /* ignore */ }
+    var cfg = window.PREGSAFE_CONFIG || {};
+    if (cfg.feedbackEndpoint) {
+      try {
+        fetch(cfg.feedbackEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(events[events.length - 1]) }).catch(function () { /* queued locally */ });
+      } catch (e) { /* queued locally */ }
+    }
+  }
+  function aiAttachFeedback(botDiv, source) {
+    if (!botDiv) return;
+    var row = document.createElement("div");
+    row.className = "ai-feedback";
+    row.innerHTML = "<span class=\"hint\">Was this helpful?</span> ";
+    [["helpful", "Helpful"], ["not_helpful", "Not helpful"]].forEach(function (pair) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn secondary ai-feedback-btn";
+      b.textContent = pair[1];
+      b.addEventListener("click", function () {
+        aiRecordFeedback(pair[0], source);
+        row.innerHTML = "<span class=\"hint\">Thanks — recorded on this device. Professionals review these counts weekly.</span>";
+      });
+      row.appendChild(b);
+    });
+    botDiv.appendChild(row);
   }
   function aiSend(text) {
     var v = String(text || "").trim();
     if (!v) return;
     aiAdd("user", esc(v));
-    var reply = aiReply(v);
-    aiAdd("bot", reply);
-    speakText(reply);
+    var localHtml = aiReply(v);
+    var botDiv = aiAdd("bot", "<span class=\"hint\">Checking the checked database…</span>");
+    var cfg = window.PREGSAFE_CONFIG || {};
+    var useLlm = !!(cfg.llmEndpoint && lastToolResult && lastToolResult.decision !== "EMERGENCY");
+    function finish(html, source) {
+      if (botDiv) botDiv.innerHTML = html;
+      aiState.history.push({ role: "user", content: v }, { role: "assistant", content: aiStripHtml(html).slice(0, 1200) });
+      while (aiState.history.length > 12) aiState.history.shift();
+      aiSaveState();
+      aiAttachFeedback(botDiv, source);
+      speakText(html);
+    }
+    if (useLlm) {
+      fetch(cfg.llmEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: v, history: aiState.history.slice(-8), context: aiFormContext(), toolResult: lastToolResult })
+      }).then(function (r) {
+        if (!r.ok) throw new Error("llm " + r.status);
+        return r.json();
+      }).then(function (j) {
+        var t = j && j.reply ? String(j.reply).trim() : "";
+        if (t) finish(esc(t).replace(/\n/g, "<br>"), "llm");
+        else finish(localHtml, "local");
+      }).catch(function () { finish(localHtml, "local"); });
+    } else {
+      finish(localHtml, "local");
+    }
   }
+
   // ---------- Assistant voice (changeable neural voice, deep-first) ----------
   var currentRecognition = null;
   function aiVoiceStatus(msg) {
@@ -658,11 +900,20 @@
       fab.setAttribute("aria-expanded", open ? "true" : "false");
       if (open && !aiOpened) {
         aiOpened = true;
-        var greetingHtml = "Hello! I’m the <strong>PregSafe Assistant</strong>. I’ll guide you through the form, explain categories, and check medicines against our database — in plain language.<br><br>New here? Tap <strong>“How do I fill this form?”</strong> below, or try <em>“Can I take Ibuprofen at 24 weeks?”</em>";
+        var greetingHtml = "Hello! I’m the <strong>PregSafe Assistant</strong>. I remember our conversation, I can answer several questions in one message, and I’ll ask when something is missing (like your weeks).<br><br>New here? Tap <strong>“How do I fill this form?”</strong> below, try <em>“Can I take Ibuprofen at 24 weeks?”</em>, or just type <em>“Panadol?”</em> and I’ll ask your weeks. Try a follow-up after a check: <em>“and at 30 weeks?”</em>";
         aiAdd("bot", greetingHtml);
         speakText(greetingHtml);
       }
-      if (open) { var i = $("ai-input"); if (i) i.focus(); }
+      if (open) {
+        var modeEl = $("ai-mode-status");
+        if (modeEl) {
+          var cfgNow = window.PREGSAFE_CONFIG || {};
+          modeEl.textContent = cfgNow.llmEndpoint
+            ? "Mode: cloud AI phrasing ON — drug facts still come from the checked database/tools. Nothing personal is sent."
+            : "Mode: on-device assistant (no data leaves this device). Cloud AI can be enabled by the site owner — see docs/USER_STEPS.md.";
+        }
+        var i = $("ai-input"); if (i) i.focus();
+      }
     }
     fab.addEventListener("click", function () { toggle(panel.hidden); });
     var closeBtn = $("ai-close");

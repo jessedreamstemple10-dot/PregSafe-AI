@@ -1,0 +1,2 @@
+generic_name,pregnancy_category,drug_classes,rx_otc,reviewer_name,reviewer_role,licence_no,verified,source_label,notes
+EXAMPLE-paracetamol,B,Analgesics,OTC,REPLACE WITH YOUR NAME,Pharmacist,REPLACE-WITH-REAL-LICENCE-NO,true,Current product label checked 2026-01-01,Example row only — will be REJECTED until replaced with a certified reviewer and real licence number
