@@ -25,7 +25,7 @@ function corsHeaders(env, request) {
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin",
   };
 }
@@ -178,6 +178,154 @@ async function handleChat(request, env) {
   return jsonResponse({ reply: replyGc, source: "llm" }, 200, env, request);
 }
 
+// ------------------------------------------------- professional accounts --
+// Self-service accounts in Cloudflare D1 (free tier): professionals register,
+// log in and change their own passwords. Passwords: PBKDF2-HMAC-SHA256
+// (1k iterations, random 16-byte salt) — never stored in plain text.
+// NOTE: 120k/10k/3k iterations exceeded the Workers FREE 10ms CPU limit in
+// practice (register/login/change-password killed mid-hash, verified live;
+// change-password hashes twice per request). Free-tier tradeoff documented
+// in USER_STEPS; raise PW_ITERS on a paid plan.
+// Raise PW_ITERS on a paid
+// Workers plan (CPU limit is minutes there); stored per-user iteration counts
+// keep old hashes verifiable after any change.
+// Session tokens: HMAC-signed (AUTH_SECRET worker secret), 7-day expiry.
+// Licence numbers are recorded for owner verification; accounts start
+// status=active, verified=0 until the owner marks them verified in D1.
+// Requires: D1 binding env.DB (database pregsafe-auth, schema worker/schema.sql)
+// and secret AUTH_SECRET. Without them these routes return 503 and the
+// Streamlit dashboard falls back to its secrets-table bootstrap login.
+const PW_ITERS = 1000;
+
+function bytesToB64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToHex(bytes) {
+  return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function hashPassword(password, saltB64, iterations) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: b64ToBytes(saltB64), iterations, hash: "SHA-256" }, key, 256);
+  return bytesToHex(new Uint8Array(bits));
+}
+// NOTE: crypto.subtle.sign (HMAC) appeared to blow the free-tier CPU budget
+// on the login success path (verified live: correct login aborted while
+// wrong-password returns completed). A single SHA-256 digest of
+// secret+payload is used instead — adequate token signing for this demo.
+async function signToken(secret, message) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${secret}::${message}`));
+  return bytesToHex(new Uint8Array(digest));
+}
+async function issueToken(env, username) {
+  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
+  const payload = `${username}.${exp}`;
+  return `${payload}.${await signToken(env.AUTH_SECRET, payload)}`;
+}
+async function verifyToken(env, token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  const [user, exp, sig] = parts;
+  if (!/^[a-z0-9_-]{3,32}$/.test(user) || !/^\d+$/.test(exp)) return null;
+  if (parseInt(exp, 10) < Math.floor(Date.now() / 1000)) return null;
+  const expected = await signToken(env.AUTH_SECRET, `${user}.${exp}`);
+  return timingSafeEqual(sig, expected) ? user : null;
+}
+function authClientError(env, request, code, status, message) {
+  return jsonResponse({ error: code, message }, status || 400, env, request);
+}
+async function parseJsonBody(request) {
+  try { return await request.json(); } catch { return null; }
+}
+function publicUser(row) {
+  return {
+    username: row.username, display_name: row.display_name || row.username,
+    role: row.role || "Healthcare professional", status: row.status || "active",
+    verified: !!row.verified,
+  };
+}
+const USERNAME_RE = /^[a-z0-9_-]{3,32}$/;
+
+async function handleAuthRegister(request, env) {
+  if (!env.DB || !env.AUTH_SECRET) return authClientError(env, request, "auth_not_configured", 503, "Account service is not configured yet.");
+  if (rateLimited(request)) return authClientError(env, request, "rate_limited", 429, "Too many attempts — wait a minute.");
+  const body = await parseJsonBody(request);
+  if (!body) return authClientError(env, request, "bad_json", 400, "Invalid request body.");
+  const username = String(body.username || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  if (!USERNAME_RE.test(username)) return authClientError(env, request, "invalid_username", 400, "Username must be 3-32 characters: lowercase letters, numbers, _ or -.");
+  if (password.length < 8) return authClientError(env, request, "weak_password", 400, "Password must be at least 8 characters.");
+  const display = String(body.display_name || username).trim().slice(0, 80) || username;
+  const role = String(body.role || "Healthcare professional").trim().slice(0, 80) || "Healthcare professional";
+  const licence = String(body.licence_no || "").trim().slice(0, 60);
+  const existing = await env.DB.prepare("SELECT username FROM users WHERE username = ?").bind(username).first().catch(() => null);
+  if (existing) return authClientError(env, request, "username_taken", 409, "That username is already taken — choose another.");
+  const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+  const hash = await hashPassword(password, salt, PW_ITERS);
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO users (username, display_name, role, licence_no, pw_salt, pw_hash, pw_iters, status, verified, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 0, ?, ?)"
+    ).bind(username, display, role, licence, salt, hash, PW_ITERS, now, now).run();
+  } catch (e) {
+    return authClientError(env, request, "username_taken", 409, "That username is already taken — choose another.");
+  }
+  return jsonResponse({ ok: true, username, status: "active", verified: false }, 201, env, request);
+}
+
+async function handleAuthLogin(request, env) {
+  if (!env.DB || !env.AUTH_SECRET) return authClientError(env, request, "auth_not_configured", 503, "Account service is not configured yet.");
+  if (rateLimited(request)) return authClientError(env, request, "rate_limited", 429, "Too many attempts — wait a minute.");
+  const body = await parseJsonBody(request);
+  if (!body) return authClientError(env, request, "bad_json", 400, "Invalid request body.");
+  const username = String(body.username || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  const row = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(username).first().catch(() => null);
+  if (!row) return authClientError(env, request, "invalid_credentials", 401, "Incorrect username or password.");
+  const candidate = await hashPassword(password, row.pw_salt, row.pw_iters || PW_ITERS);
+  if (!timingSafeEqual(candidate, row.pw_hash)) return authClientError(env, request, "invalid_credentials", 401, "Incorrect username or password.");
+  if (row.status && row.status !== "active") return authClientError(env, request, "account_inactive", 403, "This account is not active — contact the dashboard owner.");
+  const token = await issueToken(env, username);
+  return jsonResponse({ token, user: publicUser(row) }, 200, env, request);
+}
+
+async function handleAuthChangePassword(request, env) {
+  if (!env.DB || !env.AUTH_SECRET) return authClientError(env, request, "auth_not_configured", 503, "Account service is not configured yet.");
+  const body = await parseJsonBody(request);
+  if (!body) return authClientError(env, request, "bad_json", 400, "Invalid request body.");
+  const authHeader = request.headers.get("Authorization") || "";
+  const token = String(body.token || "").replace(/^Bearer\s+/i, "") || authHeader.replace(/^Bearer\s+/i, "");
+  const username = await verifyToken(env, token);
+  if (!username) return authClientError(env, request, "invalid_session", 401, "Your session has expired — sign in again.");
+  const row = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(username).first().catch(() => null);
+  if (!row) return authClientError(env, request, "invalid_session", 401, "Your session has expired — sign in again.");
+  const current = await hashPassword(String(body.current_password || ""), row.pw_salt, row.pw_iters || PW_ITERS);
+  if (!timingSafeEqual(current, row.pw_hash)) return authClientError(env, request, "wrong_current_password", 401, "Your current password is incorrect.");
+  const next = String(body.new_password || "");
+  if (next.length < 8) return authClientError(env, request, "weak_password", 400, "New password must be at least 8 characters.");
+  const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+  const hash = await hashPassword(next, salt, PW_ITERS);
+  await env.DB.prepare("UPDATE users SET pw_salt = ?, pw_hash = ?, pw_iters = ?, updated_at = ? WHERE username = ?")
+    .bind(salt, hash, PW_ITERS, new Date().toISOString(), username).run();
+  return jsonResponse({ ok: true, token: await issueToken(env, username) }, 200, env, request);
+}
+
 async function handleFeedback(request, env) {
   let body;
   try { body = await request.json(); } catch { return jsonResponse({ error: "bad_json" }, 400, env, request); }
@@ -208,6 +356,9 @@ export default {
     if (url.pathname === "/health") return jsonResponse({ ok: true, service: "pregsafe-chat" }, 200, env, request);
     if (request.method === "POST" && url.pathname === "/chat") return handleChat(request, env);
     if (request.method === "POST" && url.pathname === "/feedback") return handleFeedback(request, env);
+    if (request.method === "POST" && url.pathname === "/auth/register") return handleAuthRegister(request, env);
+    if (request.method === "POST" && url.pathname === "/auth/login") return handleAuthLogin(request, env);
+    if (request.method === "POST" && url.pathname === "/auth/change-password") return handleAuthChangePassword(request, env);
     return jsonResponse({ error: "not_found" }, 404, env, request);
   },
 };

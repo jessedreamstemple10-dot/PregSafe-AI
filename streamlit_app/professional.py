@@ -39,12 +39,24 @@ sys.path.insert(0, HERE)
 st.set_page_config(page_title="PregSafe — Professionals", page_icon="🩺", layout="wide")
 
 # ---------------------------------------------------------------- access gate --
-# Per-professional credentials: Streamlit secrets table [pro_passwords]
-#   [pro_passwords]
-#   adaeze = "AdaPass1!"
-#   chinedu = "ChineduPass2026!"
-# Each professional chooses/logs in with their own pair (owner adds a line per
-# person in Settings -> Secrets). Fallback: single shared PRO_PASSWORD secret.
+# Self-service professional accounts (v14): register / sign in / change own
+# password against the Cloudflare Worker auth API (D1 users table, PBKDF2
+# hashes). The Streamlit [pro_passwords] secrets table remains as owner
+# bootstrap fallback. Professionals choose and change their OWN passwords;
+# the owner no longer edits secrets per person. Licence verification flag
+# (verified) is set by the owner in D1 after council-register checks.
+import re as _re
+import urllib.error as _urlerr
+import urllib.request as _urlreq
+
+try:
+    _AUTH_API_URL = str(st.secrets.get("AUTH_API_URL", "") or "")
+except Exception:
+    _AUTH_API_URL = ""
+if not _AUTH_API_URL:
+    _AUTH_API_URL = "https://pregsafe-chat.jessedream-pregsafe.workers.dev"
+
+
 def _load_credentials():
     creds = {}
     try:
@@ -67,35 +79,145 @@ def _load_credentials():
 
 _credentials = _load_credentials()
 
-if _credentials:
+
+def _backend_post(path, payload, token=None):
+    headers = {
+        "Content-Type": "application/json",
+        # Cloudflare blocks bare Python-urllib user agents (error 1010);
+        # a normal browser UA is required for server-side calls to the Worker.
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = _urlreq.Request(_AUTH_API_URL + path, data=json.dumps(payload).encode("utf-8"),
+                          headers=headers, method="POST")
+    try:
+        with _urlreq.urlopen(req, timeout=15) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8") or "{}")
+    except _urlerr.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode("utf-8") or "{}")
+        except Exception:
+            return e.code, {"error": "request_failed", "message": f"Request failed (HTTP {e.code})."}
+    except Exception as e:
+        return 0, {"error": "unreachable", "message": f"Account service unreachable: {e}"}
+
+
+if _credentials or _AUTH_API_URL:
     if not st.session_state.get("pro_authed"):
         st.title("PregSafe AI — Professionals")
-        st.caption("Sign in with your own professional username and password, "
-                   "created for you by the dashboard owner. Patients: please use the static prototype website instead.")
-        _user = st.text_input("Your username", help="The username the owner gave you, e.g. adaeze (lowercase, no spaces).")
-        _pw = st.text_input("Your password", type="password",
-                            help="Your own password chosen with the owner. Case-sensitive; use the eye icon to check.")
-        if st.button("Unlock dashboard", type="primary"):
-            _expected = _credentials.get((_user or "").strip())
-            if _expected is not None and hmac.compare_digest(str(_pw or ""), _expected):
-                st.session_state["pro_authed"] = True
-                st.session_state["pro_user"] = (_user or "").strip()
-                st.rerun()
-            else:
-                st.error("Incorrect username or password. Check spelling and capitals, "
-                         "then try again — or use the eye icon to reveal what you typed.")
+        st.caption("Sign in with your own professional account — or create one below and choose your own password. "
+                   "Patients: please use the static prototype website instead.")
+        _tab_login, _tab_register = st.tabs(["Sign in", "Create professional account"])
+        with _tab_login:
+            _user = st.text_input("Your username", key="login_user",
+                                  help="Lowercase letters, numbers, _ or - (3-32 characters), as chosen at registration.")
+            _pw = st.text_input("Your password", type="password", key="login_pw",
+                                help="Your own password. Case-sensitive; use the eye icon to check.")
+            if st.button("Unlock dashboard", type="primary", key="login_btn"):
+                _u = (_user or "").strip().lower()
+                _p = _pw or ""
+                _done = False
+                _err = "Incorrect username or password. Check spelling and capitals, then try again."
+                if _AUTH_API_URL:
+                    _status, _resp = _backend_post("/auth/login", {"username": _u, "password": _p})
+                    if _status == 200 and _resp.get("token"):
+                        _info = _resp.get("user", {}) or {}
+                        st.session_state["pro_authed"] = True
+                        st.session_state["pro_user"] = _info.get("username", _u)
+                        st.session_state["pro_source"] = "account"
+                        st.session_state["pro_token"] = _resp.get("token", "")
+                        st.session_state["pro_verified"] = bool(_info.get("verified"))
+                        _done = True
+                    elif _status == 0:
+                        _err = "Account service is unreachable right now — the owner login (secrets) is tried next."
+                    else:
+                        _err = str(_resp.get("message") or _err)
+                if not _done:
+                    _expected = _credentials.get(_u)
+                    if _expected is not None and hmac.compare_digest(_p, _expected):
+                        st.session_state["pro_authed"] = True
+                        st.session_state["pro_user"] = _u
+                        st.session_state["pro_source"] = "owner"
+                        st.session_state["pro_token"] = ""
+                        st.session_state["pro_verified"] = True
+                        _done = True
+                if _done:
+                    st.rerun()
+                else:
+                    st.error(_err)
+            st.caption("No account yet? Open the **Create professional account** tab — you choose your username and password yourself. "
+                       "Forgot your password? Ask the dashboard owner to reset it (change-password is in your account menu after sign-in).")
+        with _tab_register:
+            _r_name = st.text_input("Full name", key="reg_name", help="As it appears on your professional licence, e.g. Adaeze Okafor.")
+            _r_user = st.text_input("Choose a username", key="reg_user", help="3-32 characters: lowercase letters, numbers, _ or - . This is what you'll type to sign in.")
+            _r_role = st.selectbox("Your profession", ["Pharmacist", "Physician / Doctor", "Nurse-Midwife", "Nurse", "Other healthcare professional"], key="reg_role")
+            _r_lic = st.text_input("Licence number (optional now, required for verified status)", key="reg_lic",
+                                   help="Your council licence/registration number. The owner verifies it against the register before marking your account verified.")
+            _r_pw = st.text_input("Choose your password (at least 8 characters)", type="password", key="reg_pw")
+            _r_pw2 = st.text_input("Type the same password again", type="password", key="reg_pw2")
+            if st.button("Create my account", type="primary", key="reg_btn"):
+                _ru = (_r_user or "").strip().lower()
+                if not _re.match(r"^[a-z0-9_-]{3,32}$", _ru):
+                    st.error("Username must be 3-32 characters: lowercase letters, numbers, _ or - .")
+                elif len(_r_pw or "") < 8:
+                    st.error("Password must be at least 8 characters.")
+                elif _r_pw != _r_pw2:
+                    st.error("The two passwords do not match — type the same one twice.")
+                else:
+                    _status, _resp = _backend_post("/auth/register", {
+                        "username": _ru, "password": _r_pw, "display_name": (_r_name or "").strip(),
+                        "role": _r_role, "licence_no": (_r_lic or "").strip(),
+                    })
+                    if _status in (200, 201):
+                        st.success(f"Account **{_ru}** created. Go to the Sign in tab and log in with your username and password. "
+                                   "Your licence will be marked verified after the owner checks the register.")
+                    elif _status == 409:
+                        st.error("That username is already taken — choose another (try adding your surname or numbers).")
+                    elif _status == 0:
+                        st.error("Account service is unreachable right now — please try again in a minute.")
+                    else:
+                        st.error(str(_resp.get("message") or "Could not create the account — please try again."))
         st.stop()
+
     _signed_in_as = st.session_state.get("pro_user", "professional")
+    _source = st.session_state.get("pro_source", "owner")
     _top1, _top2 = st.columns([5, 1])
-    _top1.success(f"Signed in as **{_signed_in_as}** (professional access).")
+    _verified_note = " · licence verified" if st.session_state.get("pro_verified") else " · licence verification pending"
+    _top1.success(f"Signed in as **{_signed_in_as}** ({'your own account' if _source == 'account' else 'owner login'}{_verified_note if _source == 'account' else ''}).")
     if _top2.button("Log out", key="pro_logout"):
-        st.session_state["pro_authed"] = False
-        st.session_state.pop("pro_user", None)
+        for _k in ("pro_authed", "pro_user", "pro_source", "pro_token", "pro_verified"):
+            st.session_state.pop(_k, None)
         st.rerun()
+    if _source == "account":
+        with st.expander("My account — change my password"):
+            _cur = st.text_input("Current password", type="password", key="chg_cur")
+            _new = st.text_input("New password (at least 8 characters)", type="password", key="chg_new")
+            _new2 = st.text_input("Type the new password again", type="password", key="chg_new2")
+            if st.button("Change my password", key="chg_btn"):
+                if len(_new or "") < 8:
+                    st.error("New password must be at least 8 characters.")
+                elif _new != _new2:
+                    st.error("The two new passwords do not match.")
+                else:
+                    _status, _resp = _backend_post(
+                        "/auth/change-password",
+                        {"current_password": _cur or "", "new_password": _new},
+                        token=st.session_state.get("pro_token", ""),
+                    )
+                    if _status == 200:
+                        if _resp.get("token"):
+                            st.session_state["pro_token"] = _resp["token"]
+                        st.success("Password changed. Use the new password next time you sign in.")
+                    elif _status == 401:
+                        st.error("Your current password is incorrect — or your session expired; sign in again and retry.")
+                    elif _status == 0:
+                        st.error("Account service is unreachable right now — try again in a minute.")
+                    else:
+                        st.error(str(_resp.get("message") or "Could not change the password — please try again."))
 else:
-    st.warning("DEMO MODE — no professional credentials secret is set, so this dashboard is open to anyone with the link. "
-               "Do not upload real licence-bearing expert data until you set [pro_passwords] or PRO_PASSWORD "
-               "(see docs/USER_STEPS.md §E).")
+    st.warning("DEMO MODE — no professional login configured, so this dashboard is open to anyone with the link. "
+               "Do not upload real licence-bearing expert data until accounts are configured (see docs/USER_STEPS.md §E).")
 
 st.title("PregSafe AI — Professional dashboard")
 st.caption("Model quality, verified training data, anonymised feedback, and NAFDAC brand coverage. "

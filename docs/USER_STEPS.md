@@ -144,6 +144,29 @@ reboot; check spelling `PRO_PASSWORD`. Wrong password field → you mistyped; re
 **Local alternative (also $0):** create `.streamlit/secrets.toml` containing the same
 line, run locally — this file is git-ignored; never commit it.
 
+### Professional passwords — self-service accounts (v14, replaces per-person secrets editing)
+Professionals no longer need you to edit secrets for them. The dashboard gate now has
+**Sign in** and **Create professional account** tabs backed by the Cloudflare Worker +
+D1 database (`pregsafe-auth`, PBKDF2-hashed passwords, signed session tokens):
+each professional **registers with their own username/password, signs in, and changes
+their own password anytime** (“My account — change my password” after login; Log out
+button added). The `[pro_passwords]` / `PRO_PASSWORD` secrets table remains only as
+**owner bootstrap fallback** — keep one owner line there so you can always get in:
+```
+[pro_passwords]
+jesse = "OwnerChosenPassword1!"
+```
+Owner tasks that remain: (1) tell each professional the dashboard URL + “use Create
+professional account”; (2) verify licence numbers against council registers, then mark
+`verified=1` for that username in D1 (Cloudflare dashboard → Workers & Pages →
+pregsafe-auth → Console: `UPDATE users SET verified=1 WHERE username='adaeze';`);
+(3) forgot-password resets: set a temporary password for them in D1 only with their
+agreement, or have them contact you — accounts are active immediately but show
+“licence verification pending” until you mark verified. Security note: free-tier
+Workers CPU limits PBKDF2 to 1,000 iterations (see `worker/chat.js`); raise on a paid
+plan. Test account created during verification: `testuser_v13` (delete in D1 Console
+with `DELETE FROM users WHERE username='testuser_v13';`).
+
 ## F. Download the Kaggle training CSV (one-off, 5 minutes, $0)
 **① Why:** the fallback model learns drug-name patterns from these 2,931 rows
 (2,266 usable after cleaning — the rest have blank/“N” pregnancy categories).

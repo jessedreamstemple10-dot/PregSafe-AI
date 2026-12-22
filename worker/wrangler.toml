@@ -16,6 +16,14 @@ ALLOWED_ORIGIN = "https://jessedreamstemple10-dot.github.io"
 # time. Check https://aistudio.google.com/rate-limit before choosing.
 GEMINI_MODEL = "gemini-helium"
 
+# Professional accounts database (Cloudflare D1 free tier) — created 22 Dec 2026.
+# Schema: schema.sql (applied with wrangler d1 execute --remote). The Worker also
+# needs secret AUTH_SECRET for session-token signing (wrangler secret put AUTH_SECRET).
+[[d1_databases]]
+binding = "DB"
+database_name = "pregsafe-auth"
+database_id = "bef7251e-94e9-4a5d-b59e-a8f6215e8ec2"
+
 # Optional anonymous feedback sink (KV free tier exists). To enable:
 #   npx wrangler kv namespace create FEEDBACK
 # then uncomment and fill the id from the command output.

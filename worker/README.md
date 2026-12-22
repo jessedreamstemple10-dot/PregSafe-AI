@@ -31,6 +31,10 @@ npx wrangler kv namespace create FEEDBACK   # paste id into wrangler.toml, uncom
   Errors: `503 llm_not_configured` (no secret), `502` upstream, `429` rate limit
   (30/min/IP, per-isolate). The frontend falls back to its on-device assistant on any error.
 - `POST /feedback` `{verdict, source, decision, drug, intents}` → anonymised event to KV if bound. No chat text is accepted/stored.
+- `POST /auth/register` `{username, password, display_name, role, licence_no}` → creates professional account in D1 (`pregsafe-auth`, schema `schema.sql`; PBKDF2 hashes, 7-day signed session tokens via `AUTH_SECRET` secret). Username: `^[a-z0-9_-]{3,32}$`, password ≥8 chars.
+- `POST /auth/login` `{username, password}` → `{token, user}` (401 generic on failure; status must be `active`).
+- `POST /auth/change-password` (Bearer token) `{current_password, new_password}` → `{ok, token}`.
+  Free-tier note: PBKDF2 iterations are capped at 1,000 by the Workers free 10 ms CPU limit (verified live); raise `PW_ITERS` on a paid plan. Owner verifies licences by setting `verified=1` in D1 for the username.
 
 ## Limits & privacy
 
