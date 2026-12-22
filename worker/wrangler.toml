@@ -11,10 +11,10 @@ compatibility_date = "2025-09-01"
 # ALLOWED_ORIGIN = "https://jessedreamstemple10-dot.github.io"
 # Leave "*" only for the first test, then restrict.
 [vars]
-ALLOWED_ORIGIN = "*"
+ALLOWED_ORIGIN = "https://jessedreamstemple10-dot.github.io"
 # A free-tier Gemini model available in YOUR Google AI Studio project at deploy
 # time. Check https://aistudio.google.com/rate-limit before choosing.
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-helium"
 
 # Optional anonymous feedback sink (KV free tier exists). To enable:
 #   npx wrangler kv namespace create FEEDBACK
