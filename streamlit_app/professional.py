@@ -4,8 +4,13 @@ Run locally:  pip install -r requirements.txt && streamlit run professional.py
 Deploy:       Streamlit Community Cloud -> second app, main file
               streamlit_app/professional.py (same repo/requirements).
 
-Optional access control: set a Streamlit secret PRO_PASSWORD; until then the
-app shows a loud DEMO-OPEN warning and must not hold real expert data.
+Access control: each professional has their OWN username/password pair in
+Streamlit secrets as a [pro_passwords] table (username = "their-password").
+A single shared PRO_PASSWORD secret is still accepted as a fallback. Until
+any secret is set the app shows a loud DEMO-OPEN warning and must not hold
+real expert data. True self-service sign-up would need a database backend;
+the secrets table is the $0 Community Cloud pattern (owner adds a line per
+professional — see docs/USER_STEPS.md §E).
 
 Role split (v12): patients/public use the static prototype
 (https://jessedreamstemple10-dot.github.io/PregSafe-AI/prototype/). This app is
@@ -17,6 +22,7 @@ Safety: educational demo only, historical FDA letters (PLLR since 2015).
 """
 
 import csv
+import hmac
 import io
 import json
 import os
@@ -33,24 +39,63 @@ sys.path.insert(0, HERE)
 st.set_page_config(page_title="PregSafe — Professionals", page_icon="🩺", layout="wide")
 
 # ---------------------------------------------------------------- access gate --
-try:
-    _pro_password = str(st.secrets.get("PRO_PASSWORD", "") or "")
-except Exception:
-    _pro_password = ""
+# Per-professional credentials: Streamlit secrets table [pro_passwords]
+#   [pro_passwords]
+#   adaeze = "AdaPass1!"
+#   chinedu = "ChineduPass2026!"
+# Each professional chooses/logs in with their own pair (owner adds a line per
+# person in Settings -> Secrets). Fallback: single shared PRO_PASSWORD secret.
+def _load_credentials():
+    creds = {}
+    try:
+        table = st.secrets.get("pro_passwords", None)
+        if table:
+            for k, v in dict(table).items():
+                if str(v or ""):
+                    creds[str(k).strip()] = str(v)
+    except Exception:
+        pass
+    if not creds:
+        try:
+            single = str(st.secrets.get("PRO_PASSWORD", "") or "")
+        except Exception:
+            single = ""
+        if single:
+            creds["professional"] = single
+    return creds
 
-if _pro_password:
+
+_credentials = _load_credentials()
+
+if _credentials:
     if not st.session_state.get("pro_authed"):
         st.title("PregSafe AI — Professionals")
-        pw = st.text_input("Professional access password", type="password",
-                           help="Set by the site owner in Streamlit secrets (PRO_PASSWORD).")
-        if pw and pw == _pro_password:
-            st.session_state["pro_authed"] = True
-            st.rerun()
-        st.info("Enter the professional password to continue. Patients: please use the static prototype website instead.")
+        st.caption("Sign in with your own professional username and password, "
+                   "created for you by the dashboard owner. Patients: please use the static prototype website instead.")
+        _user = st.text_input("Your username", help="The username the owner gave you, e.g. adaeze (lowercase, no spaces).")
+        _pw = st.text_input("Your password", type="password",
+                            help="Your own password chosen with the owner. Case-sensitive; use the eye icon to check.")
+        if st.button("Unlock dashboard", type="primary"):
+            _expected = _credentials.get((_user or "").strip())
+            if _expected is not None and hmac.compare_digest(str(_pw or ""), _expected):
+                st.session_state["pro_authed"] = True
+                st.session_state["pro_user"] = (_user or "").strip()
+                st.rerun()
+            else:
+                st.error("Incorrect username or password. Check spelling and capitals, "
+                         "then try again — or use the eye icon to reveal what you typed.")
         st.stop()
+    _signed_in_as = st.session_state.get("pro_user", "professional")
+    _top1, _top2 = st.columns([5, 1])
+    _top1.success(f"Signed in as **{_signed_in_as}** (professional access).")
+    if _top2.button("Log out", key="pro_logout"):
+        st.session_state["pro_authed"] = False
+        st.session_state.pop("pro_user", None)
+        st.rerun()
 else:
-    st.warning("DEMO MODE — no PRO_PASSWORD secret is set, so this dashboard is open to anyone with the link. "
-               "Do not upload real licence-bearing expert data until you set the secret (see docs/USER_STEPS.md §E).")
+    st.warning("DEMO MODE — no professional credentials secret is set, so this dashboard is open to anyone with the link. "
+               "Do not upload real licence-bearing expert data until you set [pro_passwords] or PRO_PASSWORD "
+               "(see docs/USER_STEPS.md §E).")
 
 st.title("PregSafe AI — Professional dashboard")
 st.caption("Model quality, verified training data, anonymised feedback, and NAFDAC brand coverage. "
