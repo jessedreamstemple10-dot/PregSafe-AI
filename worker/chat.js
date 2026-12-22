@@ -59,6 +59,7 @@ function buildPrompt(body) {
     "Rules you must never break:",
     "1. Use ONLY facts in the tool result for drug categories, trimester warnings, interactions and recommendations. Never invent or change a category letter, dose or timing.",
     "2. If decision is NO_MATCH, ML_CAUTION, ABSTAIN or CLARIFY: say the medicine cannot be assessed here and a pharmacist/clinician must review it. Never say or imply it is safe.",
+    "2b. If toolResult.findings is present, it is the deterministic checked answer: preserve EVERY warning in it (trimester timing, condition cautions, interactions, herb/food) — rephrase kindly but never drop or soften a warning.",
     "3. Never recommend starting, stopping, switching or substituting a medicine. Alternatives are decided by a pharmacist/ANC provider.",
     "4. If pendingQuestion/clarify is present, ask exactly that clarifying question at the end (weeks, medicine name, or other medicines).",
     "5. Keep it short, warm and plain-language. Mirror the user's language when it is clearly Nigerian Pidgin, Yoruba, Igbo or Hausa; otherwise English. Use simple bullet steps for instructions.",
@@ -87,26 +88,94 @@ async function handleChat(request, env) {
     }, 200, env, request);
   }
   if (!env.GEMINI_API_KEY) return jsonResponse({ error: "llm_not_configured" }, 503, env, request);
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+  // Defensive: a key pasted with surrounding quotes/spaces makes Google's
+  // gateway return empty-body HTTP 400 for every request carrying the header.
+  const apiKey = String(env.GEMINI_API_KEY).trim().replace(/^["']+|["']+$/g, "").trim();
+  const model = env.GEMINI_MODEL || "gemini-helium";
+  const prompt = buildPrompt(body);
+  const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+    // Required by the Interactions REST API (auth keys, post-May-2026 format AQ.…):
+    // docs example sends Api-Revision: 2026-05-20; without it Google returns
+    // an empty-body HTTP 400 at the gateway (verified live 22 Dec 2026).
+    "Api-Revision": "2026-05-20",
+    "x-goog-api-key": apiKey,
+  };
+
+  // Newer free models (e.g. gemini-helium) are served by the Interactions API;
+  // the legacy generateContent endpoint returns HTTP 400 for them. Try
+  // Interactions first (stateless: store=false — we resend full context each
+  // turn and do not want server-side retention), then fall back to
+  // generateContent for classic models.
+  const extractInteractionsText = (data) => {
+    if (!data) return "";
+    if (data.output_text) return String(data.output_text);
+    const blocks = [];
+    const collect = (arr) => {
+      for (const step of arr || []) {
+        for (const c of step.content || step.parts || []) {
+          if (c && c.text) blocks.push(c.text);
+        }
+      }
+    };
+    collect(data.steps);
+    collect(data.output);
+    return blocks.join("").trim();
+  };
+
+  // Diagnostic attempts (temporary v13.1): Google returned empty-body HTTP 400
+  // for both endpoints from the Worker. Try the plausible variants and report
+  // each attempt in the 502 detail so the failing dimension is visible.
+  const attempts = [];
+  const tryInteractions = async (label, url, payload, hdrs) => {
+    try {
+      const up = await fetch(url, { method: "POST", headers: hdrs || headers, body: JSON.stringify(payload) });
+      const text = await up.text().catch(() => "");
+      if (up.ok) {
+        let parsed = null;
+        try { parsed = JSON.parse(text); } catch { /* keep null */ }
+        const reply = extractInteractionsText(parsed);
+        if (reply) return reply;
+        attempts.push(`${label} HTTP ${up.status} empty-text`);
+      } else {
+        attempts.push(`${label} HTTP ${up.status} ${up.statusText} ct=${up.headers.get("content-type")} body=${text.slice(0, 200)}`);
+      }
+    } catch (e) {
+      attempts.push(`${label} fetch-failed ${e.message}`);
+    }
+    return "";
+  };
+
+  let reply = await tryInteractions(
+    "interactions-storefalse",
+    "https://generativelanguage.googleapis.com/v1beta/interactions",
+    { model, input: prompt, store: false },
+  );
+  if (reply) return jsonResponse({ reply, source: "llm" }, 200, env, request);
+
+  const lastError = attempts.join(" | ");
+
   const upstream = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      headers,
       body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(body) }] }],
+        contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: 600 },
       }),
     },
   );
   if (!upstream.ok) {
     const text = await upstream.text().catch(() => "");
-    return jsonResponse({ error: "llm_upstream_failed", status: upstream.status, detail: text.slice(0, 300) }, 502, env, request);
+    return jsonResponse({ error: "llm_upstream_failed", status: upstream.status, detail: (lastError + " | " + text).slice(0, 600) }, 502, env, request);
   }
   const data = await upstream.json();
-  const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-  if (!reply) return jsonResponse({ error: "llm_empty_reply" }, 502, env, request);
-  return jsonResponse({ reply, source: "llm" }, 200, env, request);
+  const replyGc = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+  if (!replyGc) return jsonResponse({ error: "llm_empty_reply", detail: lastError }, 502, env, request);
+  return jsonResponse({ reply: replyGc, source: "llm" }, 200, env, request);
 }
 
 async function handleFeedback(request, env) {

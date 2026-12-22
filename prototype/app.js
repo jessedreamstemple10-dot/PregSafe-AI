@@ -792,7 +792,7 @@
       fetch(cfg.llmEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: v, history: aiState.history.slice(-8), context: aiFormContext(), toolResult: lastToolResult })
+        body: JSON.stringify({ message: v, history: aiState.history.slice(-8), context: aiFormContext(), toolResult: Object.assign({}, lastToolResult, { findings: aiStripHtml(localHtml).slice(0, 3000) }) })
       }).then(function (r) {
         if (!r.ok) throw new Error("llm " + r.status);
         return r.json();
