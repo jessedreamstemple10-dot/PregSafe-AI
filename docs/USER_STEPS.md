@@ -194,6 +194,12 @@ Full rules: `docs/BNF_GUIDE.md`.
 2. For one drug at a time (start with metronidazole, diclofenac, Fansidar/SP,
    co-trimoxazole, metformin, amlodipine, nifedipine — the NAFDAC gaps):
    open your licensed BNF at that drug, read the pregnancy section, then fill one row:
+   **Student workflow (final-year pharmacy students):** use the ready worksheet
+   `data/bnf_worksheet.csv` (56 generics pre-listed, gaps first) — *you draft* each
+   row in your own words with `verified=false` and your name as drafter; your
+   supervising registered pharmacist checks every row against the BNF, then flips
+   `verified=true` and adds their licence number/date. Drafts stay unverified
+   (the importer rejects them) until that sign-off — that separation is intentional.
    `generic_name` · `bnf_drug_class` (short) · the four yes/no/unknown flags ·
    `pregnancy_note_own_words` (**one sentence written by you — never copy BNF sentences**) ·
    `interaction_flags` · `source_edition_page` (e.g. “BNF 85 p.412”) ·

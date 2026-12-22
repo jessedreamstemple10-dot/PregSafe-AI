@@ -277,6 +277,8 @@ foods = st.sidebar.multiselect(
 st.sidebar.divider()
 st.sidebar.markdown(DISCLAIMER)
 st.sidebar.link_button("Static prototype frontend", cfg.STATIC_URL)
+if getattr(cfg, "PROFESSIONAL_URL", ""):
+    st.sidebar.link_button("Professional dashboard (login required)", cfg.PROFESSIONAL_URL)
 st.sidebar.link_button("Landing page", cfg.LANDING_URL)
 
 # ------------------------------------------------- embedded AI assistant --

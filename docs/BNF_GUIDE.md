@@ -47,6 +47,22 @@ BNF (licensed copy) ──pharmacist reads──► data/bnf_curation.csv (own w
   search links are pre-generated in `data/bnf_links.csv` (UK-eligible users);
   everyone else uses their print/Medicines Complete copy with the same fields.
 
+## Student + supervising pharmacist workflow (the intended team pattern)
+Final-year pharmacy students draft; registered pharmacists verify. Pharmacists are
+the accountable curators (their licence goes on the row), students do the legwork:
+
+1. Student opens `data/bnf_worksheet.csv` (56 generics pre-listed, priority gaps first)
+   with a licensed BNF copy (university/hospital library print, Medicines Complete).
+2. Student drafts each row in their own words: flags + one-sentence note + edition/page,
+   `verified=false`, `curated_by` = student name (drafter).
+3. Supervising pharmacist checks every draft against the BNF pregnancy section,
+   corrects wording, then signs off: `verified=true`, their licence number + date.
+4. Only signed-off rows are copied into `data/bnf_curation.csv` and imported
+   (`tools/import_bnf.py` rejects unverified rows — by design).
+Same pattern for Step H expert opinions: student compiles `expert_opinions.csv`,
+pharmacist (and physician/midwife stakeholders for their domains) verifies/signs rows
+within their scope. Keep drafts private (git-ignored); commit only model outputs.
+
 ## Field definitions (`data/bnf_curation.example.csv` is the template)
 | Column | Meaning | Allowed values |
 |---|---|---|

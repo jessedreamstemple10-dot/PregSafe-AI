@@ -13,6 +13,5 @@ then re-run:  python tools/generate_qr.py
 STATIC_URL = "https://jessedreamstemple10-dot.github.io/PregSafe-AI/prototype/index.html"
 STREAMLIT_URL = "https://pregsafe-ai.streamlit.app"
 LANDING_URL = "https://jessedreamstemple10-dot.github.io/PregSafe-AI/landing/index.html"
-# v12: deploy professional.py as a SECOND Streamlit app (same repo), then set:
-# PROFESSIONAL_URL = "https://<your-professional-app>.streamlit.app"
-PROFESSIONAL_URL = ""
+# Professional dashboard (professional.py, per-professional accounts) — deployed 22 Dec 2026.
+PROFESSIONAL_URL = "https://pregsafe-ai-professionals.streamlit.app"

@@ -24,7 +24,7 @@ Status key: ✅ verified reachable/linked from an official site this session ·
 | Deploy a NEW app here (free) | https://share.streamlit.app |
 | Secrets how-to (Community Cloud) | https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management ✅ |
 | Secrets concept page | https://docs.streamlit.io/develop/concepts/connections/secrets-management ✅ |
-| Your pro dashboard URL | 📝 after deploying `streamlit_app/professional.py` — then paste it into `streamlit_app/config.py` (`PROFESSIONAL_URL`) and re-push |
+| **Your pro dashboard URL** | https://pregsafe-ai-professionals.streamlit.app ✅ live (self-service professional accounts) |
 | Local (no account) | `streamlit run streamlit_app/professional.py` → http://localhost:8501 |
 
 **About `PRO_PASSWORD`:** it is a secret *name we invented in our own code*, not a
