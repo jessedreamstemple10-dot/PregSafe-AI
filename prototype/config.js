@@ -9,5 +9,5 @@ window.PREGSAFE_CONFIG = {
   feedbackEndpoint: "",
   // Deployed backend URL (Render, backend/render.yaml) for real WhatsApp
   // sending via Meta/Twilio. Leave "" to keep the wa.me demo flow only.
-  backendUrl: ""
+  backendUrl: "https://pregsafe-backend-c5n5.onrender.com"
 };
