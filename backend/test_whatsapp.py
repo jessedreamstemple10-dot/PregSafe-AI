@@ -183,5 +183,26 @@ class MetaWebhookTest(unittest.TestCase):
         self.assertEqual(conv[-1]["direction"], "inbound")
 
 
+class CorsTest(unittest.TestCase):
+    def test_preflight_from_github_pages(self):
+        r = client.options("/reminders", headers={
+            "Origin": "https://jessedreamstemple10-dot.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        })
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.headers.get("access-control-allow-origin"),
+                         "https://jessedreamstemple10-dot.github.io")
+
+    def test_unknown_origin_not_allowed(self):
+        r = client.options("/reminders", headers={
+            "Origin": "https://evil.example.com",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        })
+        self.assertNotEqual(r.headers.get("access-control-allow-origin"),
+                            "https://evil.example.com")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

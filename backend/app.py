@@ -41,9 +41,21 @@ from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="PregSafe AI — demo backend", version="0.1.0")
+
+# Browser frontends (GitHub Pages prototype + local dev) call this API
+# cross-origin. Without CORS the browser blocks every POST ("Failed to fetch").
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://jessedreamstemple10-dot.github.io"],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
 
 DISCLAIMER = (
     "Educational demo only — not medical advice. Historical FDA letter "
