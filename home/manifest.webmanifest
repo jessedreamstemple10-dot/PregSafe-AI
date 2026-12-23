@@ -1,0 +1,13 @@
+{
+  "name": "PregSafe AI — Safer choices for Nigerian mothers",
+  "short_name": "PregSafe AI",
+  "description": "Check medicines in pregnancy by name, scan or voice; antenatal, IPTp and vaccine reminders.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6FBF9",
+  "theme_color": "#0b4f4a",
+  "icons": [
+    { "src": "../assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

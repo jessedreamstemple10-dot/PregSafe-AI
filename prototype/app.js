@@ -378,7 +378,19 @@
     var route = $("route") ? $("route").value : "";
     var doseText = [dose, freq, duration].filter(Boolean).join(" · ");
 
-    var html = "";
+    var glanceHtml = "";
+    if (!isNaN(weeks)) {
+      var gItems = [];
+      gItems.push('<span class="glance-item"><span class="gdot" style="background:' +
+        (cat.key === "A" || cat.key === "B" ? "var(--green)" : cat.key === "C" ? "var(--amber)" : cat.key === "D" ? "var(--orange)" : cat.key === "X" ? "var(--red)" : "#64748b") +
+        '"></span>' + esc(drug ? drug.name + " · Category " + drug.category : "“" + query + "” · Not in database") + "</span>");
+      gItems.push('<span class="glance-item">' + weeks + " weeks · " + esc(window.PREGSAFE_RULES.trimesterLabel(weeks)) + "</span>");
+      if (condFlags.length) gItems.push('<span class="glance-item danger">' + condFlags.length + " condition flag" + (condFlags.length > 1 ? "s" : "") + " to discuss</span>");
+      if (inters.length) gItems.push('<span class="glance-item danger">' + inters.length + " interaction" + (inters.length > 1 ? "s" : "") + " to check</span>");
+      if (hfWarn.length) gItems.push('<span class="glance-item warn">' + hfWarn.length + " herb/food caution" + (hfWarn.length > 1 ? "s" : "") + "</span>");
+      glanceHtml = '<div class="glance" aria-label="Result at a glance">' + gItems.join("") + "</div>";
+    }
+    var html = glanceHtml;
     if (!query) {
       html += '<div class="alert-box warn"><strong>Please enter a medication name.</strong><br>Type a generic or brand name (suggestions appear as you type), or use Tab 2 to scan.</div>';
     } else if (!drug) {
@@ -451,6 +463,8 @@
     };
     saveHistory(lastCheck);
     updateHcpLastCheck();
+    var shareRow = $("share-row");
+    if (shareRow) shareRow.hidden = !query;
   }
 
   // ---------- Embedded PregSafe Assistant (interactive AI help) ----------
@@ -485,7 +499,8 @@
       conditions: checkedConditions(),
       currentMeds: currentMeds.slice(),
       herbs: herbs.slice(),
-      foods: checkedFoods()
+      foods: checkedFoods(),
+      language: aiState.lang || ""
     };
   }
   function aiDrugReply(drug, weeks, extraMeds) {
@@ -606,6 +621,23 @@
       aiState.pending = null; aiSaveState();
       lastToolResult = { decision: "EMERGENCY", intents: ["emergency"] };
       return "<strong>Please seek urgent care now.</strong> You mentioned <strong>" + esc(parsed.emergency) + "</strong>, which can be an emergency in pregnancy. Go to the nearest hospital/emergency unit or call your care provider immediately — do not wait for a chat reply. If you can, tell a family member or neighbour and go with someone.";
+    }
+
+    // Language switch (chip or typed phrase): confirm now; LLM replies mirror it.
+    var langMatch = norm(raw).match(/\b(pidgin|yoruba|igbo|hausa|english)\b/);
+    if (langMatch && /\b(reply|speak|language|talk|respond|use)\b/.test(norm(raw))) {
+      var langKey = langMatch[1];
+      aiState.lang = langKey === "pidgin" ? "Nigerian Pidgin" : (langKey === "english" ? "English" : langKey[0].toUpperCase() + langKey.slice(1));
+      aiSaveState();
+      lastToolResult = { decision: "INFO", intents: ["language"] };
+      var confirms = {
+        pidgin: "Okay, I go dey answer you for Nigerian Pidgin from now. Ask me anything about how to check medicine, categories, herbs, foods, or reminders.",
+        yoruba: "O dara — emi yoo dahun re ni Yoruba lati isisiyi. Beere nipa ayẹwo oogun, awon ẹka, ewe oogun, ounje, tabi iranti.",
+        igbo: "Ọ dị mma — aga m azịrị gị n’Igbo site ugbua. Jụọ m gbasara ọgwụ, ụdị ihe egwu, ahịhịa, nri, ma ọ bụ ihe ncheta.",
+        hausa: "To, zan ci gaba da amsa maka a Hausa daga yanzu. Tambayi ni game da duba magani, nau'ikan haɗari, ganyen magani, abinci, ko tunatarwa.",
+        english: "Of course — I'll reply in English from now on. Ask me anything about checking a medicine, categories, herbs, foods, or reminders."
+      };
+      return esc(confirms[langKey] || confirms.english);
     }
 
     // 2) Pending clarifying-question slots (memory).
@@ -772,27 +804,60 @@
     });
     botDiv.appendChild(row);
   }
-  function aiSend(text) {
+  function aiNextSteps(botDiv) {
+    if (!botDiv || !lastToolResult) return;
+    var dec = lastToolResult.decision || "";
+    if (dec !== "LOOKUP" && dec !== "ML_ACCEPT" && dec !== "ML_CAUTION") return;
+    var row = document.createElement("div");
+    row.className = "ai-feedback";
+    row.innerHTML = "<span class=\"hint\">Next steps:</span> ";
+    [["findcare", "Find a pharmacist"], ["reminder", "Set a reminder"], ["interact", "Check interactions"]].forEach(function (pair) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn secondary ai-feedback-btn";
+      b.textContent = pair[1];
+      b.addEventListener("click", function () {
+        if (pair[0] === "findcare") aiSend("Find a pharmacist near me");
+        else if (pair[0] === "reminder") {
+          showTab(3);
+          var p = $("ai-panel"); if (p) p.hidden = true;
+          var f = $("ai-fab"); if (f) f.setAttribute("aria-expanded", "false");
+        } else aiSend("Does it interact with my other medicines, herbs and foods?");
+      });
+      row.appendChild(b);
+    });
+    botDiv.appendChild(row);
+  }
+  function aiSend(text, imagePayload) {
     var v = String(text || "").trim();
-    if (!v) return;
-    aiAdd("user", esc(v));
-    var localHtml = aiReply(v);
-    var botDiv = aiAdd("bot", "<span class=\"hint\">Checking the checked database…</span>");
+    if (!v && !imagePayload) return;
+    if (imagePayload && imagePayload.data) {
+      aiAdd("user", '<img class="ai-thumb" alt="Medicine photo you sent" src="data:' + imagePayload.mime_type + ";base64," + imagePayload.data + '">' + esc(v || "Photo of a medicine pack"));
+    } else {
+      aiAdd("user", esc(v));
+    }
+    var localHtml = aiReply(v || "I sent a photo of a medicine pack. What medicine is this?");
+    var botDiv = aiAdd("bot", '<div class="skel s1" aria-hidden="true"></div><div class="skel s2" aria-hidden="true"></div><div class="skel s3" aria-hidden="true"></div><span class="hint">Checking the checked database…</span>');
     var cfg = window.PREGSAFE_CONFIG || {};
     var useLlm = !!(cfg.llmEndpoint && lastToolResult && lastToolResult.decision !== "EMERGENCY");
     function finish(html, source) {
       if (botDiv) botDiv.innerHTML = html;
-      aiState.history.push({ role: "user", content: v }, { role: "assistant", content: aiStripHtml(html).slice(0, 1200) });
+      aiState.history.push({ role: "user", content: v || "[medicine photo]" }, { role: "assistant", content: aiStripHtml(html).slice(0, 1200) });
       while (aiState.history.length > 12) aiState.history.shift();
       aiSaveState();
       aiAttachFeedback(botDiv, source);
+      aiNextSteps(botDiv);
       speakText(html);
     }
     if (useLlm) {
       fetch(cfg.llmEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: v, history: aiState.history.slice(-8), context: aiFormContext(), toolResult: Object.assign({}, lastToolResult, { findings: aiStripHtml(localHtml).slice(0, 3000) }) })
+        body: JSON.stringify(Object.assign({
+          message: v || "I sent a photo of a medicine pack. What medicine is this?",
+          history: aiState.history.slice(-8), context: aiFormContext(),
+          toolResult: Object.assign({}, lastToolResult, { findings: aiStripHtml(localHtml).slice(0, 3000) })
+        }, imagePayload ? { image: imagePayload } : {}))
       }).then(function (r) {
         if (!r.ok) throw new Error("llm " + r.status);
         return r.json();
@@ -951,6 +1016,47 @@
     var micBtn = $("ai-mic");
     if (micBtn) micBtn.addEventListener("click", function () {
       startRecognition(function (transcript) { aiSend(transcript); }, micBtn, $("ai-voice-status"));
+    });
+    // Symptom quick-tap chips
+    panel.querySelectorAll("[data-symptom-msg]").forEach(function (b) {
+      b.addEventListener("click", function () { aiSend(b.getAttribute("data-symptom-msg")); });
+    });
+    // Language chips
+    panel.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        panel.querySelectorAll("[data-lang]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        aiSend("Please reply in " + b.getAttribute("data-lang"));
+      });
+    });
+    // Photo of a medicine pack -> downscaled in-browser -> Worker vision request
+    var downscalePhoto = function (file, cb) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 1024;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var dataUrl = c.toDataURL("image/jpeg", 0.82);
+        cb({ data: dataUrl.split(",")[1] || "", mime_type: "image/jpeg" });
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        aiVoiceStatus("I could not read that photo — please type the medicine name instead.");
+      };
+      img.src = url;
+    };
+    var photoInput = $("ai-photo-input");
+    if (photoInput) photoInput.addEventListener("change", function () {
+      var file = photoInput.files && photoInput.files[0];
+      photoInput.value = "";
+      if (!file) return;
+      downscalePhoto(file, function (payload) {
+        aiSend("I sent a photo of a medicine pack. What medicine is this?", payload.data ? payload : null);
+      });
     });
   }
 
@@ -1200,6 +1306,13 @@
     n = Math.max(0, Math.min(42, Math.round(n)));
     var out = $("weeks-output"); if (out) out.textContent = String(n);
     var tl = $("trimester-label"); if (tl) tl.textContent = window.PREGSAFE_RULES.trimesterLabel(n);
+    var marker = $("trimester-marker");
+    if (marker) marker.style.left = "calc(" + ((n / 42) * 100).toFixed(1) + "% - 1px)";
+    var segs = document.querySelectorAll(".tb-seg");
+    if (segs.length === 3) {
+      var ti = n < 14 ? 0 : (n < 28 ? 1 : 2);
+      segs.forEach(function (sg, i) { sg.classList.toggle("on", i === ti); });
+    }
   }
   function weeksFromLmp() {
     var el = $("lmp-date"); if (!el || !el.value) return;
@@ -1706,9 +1819,103 @@
     else hint.textContent = "No match yet — if unsure, this will return “Cannot assess”.";
   }
 
+  // ---------- Tier 1/3 features: draft, text size, offline, share, example, PWA ----------
+  function initTier1Features() {
+    function applyTextSize(sz) {
+      document.body.classList.remove("zoom-lg", "zoom-xl");
+      if (sz === "large") document.body.classList.add("zoom-lg");
+      if (sz === "xl") document.body.classList.add("zoom-xl");
+      try { storeSet("pregsafe_textsize", sz); } catch (e) { /* ignore */ }
+      document.querySelectorAll("[data-textsize]").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-textsize") === sz ? "true" : "false");
+      });
+    }
+    document.querySelectorAll("[data-textsize]").forEach(function (b) {
+      b.addEventListener("click", function () { applyTextSize(b.getAttribute("data-textsize")); });
+    });
+    applyTextSize(storeGet("pregsafe_textsize", "normal") || "normal");
+
+    var ob = $("offline-banner");
+    function setOffline() { if (ob) ob.hidden = !!navigator.onLine; }
+    window.addEventListener("offline", function () { if (ob) ob.hidden = false; });
+    window.addEventListener("online", function () { if (ob) ob.hidden = true; });
+    setOffline();
+
+    function collectDraft() {
+      function val(id) { var el = $(id); return el ? el.value : ""; }
+      return {
+        "med-name": val("med-name"), dose: val("dose"), freq: val("freq"), duration: val("duration"),
+        reason: val("reason"), route: val("route"), "lmp-date": val("lmp-date"), "weeks-num": val("weeks-num"),
+        age: val("age"), weight: val("weight"), height: val("height"), allergies: val("allergies"),
+        conditions: checkedConditions(), foods: checkedFoods(),
+        currentMeds: currentMeds.slice(), herbs: herbs.slice()
+      };
+    }
+    var draft = storeGet("pregsafe_draft_v1", null);
+    if (draft && (draft["med-name"] || draft["weeks-num"])) {
+      ["med-name", "dose", "freq", "duration", "reason", "route", "lmp-date", "weeks-num", "age", "weight", "height", "allergies"].forEach(function (id) {
+        var el = $(id);
+        if (el && draft[id] !== undefined) el.value = draft[id] || "";
+      });
+      document.querySelectorAll("#conditions-group input[type=checkbox]").forEach(function (cb) {
+        cb.checked = (draft.conditions || []).indexOf(cb.value) > -1;
+      });
+      document.querySelectorAll("#food-group input[type=checkbox]").forEach(function (cb) {
+        cb.checked = (draft.foods || []).indexOf(cb.value) > -1;
+      });
+      if (Array.isArray(draft.currentMeds)) currentMeds = draft.currentMeds.slice();
+      if (Array.isArray(draft.herbs)) herbs = draft.herbs.slice();
+      renderCurrentMeds(); renderHerbs(); updateBmi();
+      var lh = $("lmp-hint");
+      if (lh) lh.textContent = "Draft restored from this device — your entries were saved as you typed. " + lh.textContent;
+    }
+    var saveTimer = null;
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { try { storeSet("pregsafe_draft_v1", collectDraft()); } catch (e) { /* ignore */ } }, 300);
+    }
+    var form = $("check-form");
+    if (form) {
+      form.addEventListener("input", scheduleSave);
+      form.addEventListener("change", scheduleSave);
+      form.addEventListener("click", scheduleSave);
+    }
+
+    var exBtn = $("try-example-btn");
+    if (exBtn) exBtn.addEventListener("click", function () {
+      var mn = $("med-name"); if (mn) mn.value = "Ibuprofen";
+      var wn = $("weeks-num"); if (wn) { wn.value = "24"; syncWeeksFrom("num"); }
+      if (!currentMeds.some(function (m) { return norm(m) === "lisinopril"; })) currentMeds.push("lisinopril");
+      renderCurrentMeds(); updateMedHint(); scheduleSave(); doCheck();
+    });
+
+    var shareBtn = $("btn-share-result");
+    if (shareBtn) shareBtn.addEventListener("click", function () {
+      if (!lastCheck) return;
+      var lines = [
+        "PregSafe check result (educational demo — not medical advice)",
+        "Medicine: " + (lastCheck.matched || lastCheck.query) + " (historical category " + lastCheck.category + ")"
+      ];
+      if (lastCheck.weeks !== "") lines.push("Pregnancy: " + lastCheck.weeks + " weeks (" + lastCheck.trimester + ")");
+      if (lastCheck.action) lines.push(lastCheck.action);
+      if (lastCheck.currentMeds && lastCheck.currentMeds.length) lines.push("Also taking: " + lastCheck.currentMeds.join(", "));
+      if (lastCheck.herbs && lastCheck.herbs.length) lines.push("Herbs/supplements: " + lastCheck.herbs.join(", "));
+      if (lastCheck.conditions && lastCheck.conditions.length) lines.push("Conditions ticked: " + lastCheck.conditions.join(", "));
+      lines.push("Please confirm with a pharmacist/clinician and the current label before use.");
+      window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
+    });
+
+    if ("serviceWorker" in navigator && /^https?:/.test(window.location.protocol)) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () { /* optional */ });
+      });
+    }
+  }
+
   // ---------- Init ----------
   function init() {
     initTabs(); initDatalist(); initReminders(); initHcp(); initScan();
+    initTier1Features();
 
     var range = $("weeks-range"), num = $("weeks-num");
     if (range) range.addEventListener("input", function () { syncWeeksFrom("range"); });

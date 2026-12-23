@@ -11,6 +11,7 @@
   }
 
   var EMERGENCY_PATTERNS = [
+    { re: /\bfever\b|\bfebrile\b|\btemperature\s+is\s+high\b/, label: "fever in pregnancy" },
     { re: /\b(vaginal\s+)?bleeding\b|\bblood\s+coming\s+out\b/, label: "bleeding" },
     { re: /\bsevere\s+headache\b|\bheadache\s+is\s+very\s+bad\b/, label: "severe headache" },
     { re: /\bfits\b|\bseizure\b|\bconvuls\w*\b/, label: "fits/seizure" },

@@ -277,6 +277,16 @@ with tab_overview:
                 [{"class": k, **v} for k, v in per_class.items()],
                 use_container_width=True, hide_index=True,
             )
+            try:
+                st.subheader("Recall by historical category (grouped holdout)")
+                st.bar_chart(
+                    [{"class": k, "recall": float(v.get("recall", 0) or 0)} for k, v in per_class.items()],
+                    x="class", y="recall",
+                )
+                st.caption("D and X recall are the safety-critical bars: missing a D/X drug is the worst error. "
+                           "The gate needs both ≥ 0.90 (with macro-F1 ≥ 0.92) before abstention can be reconsidered.")
+            except Exception:
+                pass
         st.caption(f"Split: {metrics.get('split', '—')} · n_test={metrics.get('n_test')} · "
                    f"features: {metrics.get('features', '—')}")
         report = metrics.get("training_report")
@@ -405,8 +415,13 @@ with tab_feedback:
         c1.metric("Events", len(events))
         c2.metric("Not helpful", sum(1 for e in events if e.get("verdict") == "not_helpful"))
         st.subheader("By decision type")
-        st.dataframe([{"decision": k, "count": v} for k, v in Counter(e.get("decision", "") for e in events).most_common()],
-                     use_container_width=True, hide_index=True)
+        _by_decision = [{"decision": k, "count": v} for k, v in Counter(e.get("decision", "") for e in events).most_common()]
+        st.dataframe(_by_decision, use_container_width=True, hide_index=True)
+        try:
+            st.bar_chart(_by_decision, x="decision", y="count")
+            st.caption("NO_MATCH / CLARIFY spikes = medicines or phrasings to add to clarifier handling or the pharmacist curation queue.")
+        except Exception:
+            pass
         st.subheader("Top matched / requested drugs in not-helpful answers")
         nh = Counter(e.get("drug", "") for e in events if e.get("verdict") == "not_helpful" and e.get("drug"))
         st.dataframe([{"drug": k, "count": v} for k, v in nh.most_common(15)] or [{"drug": "(none recorded)", "count": 0}],
@@ -435,6 +450,11 @@ with tab_nafdac:
         c1.metric("Brand rows", len(rows))
         c2.metric("Aliases active in DB generics", sum(1 for r in rows if r.get("status") != "gap_not_in_db"))
         c3.metric("Coverage gaps", by_status.get("gap_not_in_db", 0))
+        _total_brands = len(rows)
+        _gaps = by_status.get("gap_not_in_db", 0)
+        if _total_brands:
+            st.progress((_total_brands - _gaps) / _total_brands,
+                        text=f"Brand-to-generic coverage: {_total_brands - _gaps}/{_total_brands} rows map to curated generics ({_gaps} gaps await pharmacist curation)")
         st.dataframe([{"status": k, "rows": v} for k, v in by_status.most_common()],
                      use_container_width=True, hide_index=True)
         gaps = [r for r in rows if r.get("status") == "gap_not_in_db"]

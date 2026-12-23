@@ -1,0 +1,53 @@
+/* PregSafe home welcome page service worker (v15). See prototype/sw.js. */
+var CACHE = "pregsafe-home-v15";
+var CORE = [
+  "./",
+  "./index.html",
+  "./qr-home.png",
+  "../assets/logo.svg"
+];
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      return Promise.allSettled(CORE.map(function (u) { return cache.add(u); }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener("fetch", function (event) {
+  var request = event.request;
+  if (request.method !== "GET") return;
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put("./index.html", copy); });
+        return response;
+      }).catch(function () {
+        return caches.match("./index.html").then(function (hit) { return hit || caches.match("./"); });
+      })
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(request).then(function (response) {
+        if (response.ok && new URL(request.url).origin === self.location.origin) {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return response;
+      });
+    })
+  );
+});

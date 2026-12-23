@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PregSafe AI — Prototype Medication Checker for Pregnancy</title>
 <meta name="description" content="Demo educational prototype. Historical FDA categories. Not medical advice.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -23,6 +25,11 @@
       <a href="https://pregsafe-ai-professionals.streamlit.app">Professionals</a>
       <a href="../links/index.html">All links</a>
     </nav>
+    <div class="text-size-toggle" role="group" aria-label="Text size">
+      <button type="button" data-textsize="normal" aria-label="Normal text size" title="Normal text">A</button>
+      <button type="button" data-textsize="large" aria-label="Large text size" title="Large text">A+</button>
+      <button type="button" data-textsize="xl" aria-label="Extra-large text size" title="Extra-large text">A++</button>
+    </div>
     <span class="demo-badge">DEMO · Educational prototype only</span>
   </div>
 </header>
@@ -31,6 +38,8 @@
   <strong>Historical categories shown for education. Always confirm with your doctor/pharmacist and the current drug label.</strong>
   <span>FDA letter categories A/B/C/D/X were removed in 2015 under the Pregnancy and Lactation Labeling Rule (PLLR). This prototype maps historical dataset categories for teaching only — it is <strong>NOT medical advice</strong>.</span>
 </div>
+
+<div id="offline-banner" class="offline-banner wrap" role="status" hidden>You’re offline — medicine checks still work on this device. Cloud AI answers need internet and pause until you’re back.</div>
 
 <main class="wrap">
   <nav class="tabs" role="tablist" aria-label="PregSafe sections">
@@ -89,6 +98,7 @@
           <input id="weeks-num" type="number" min="0" max="42" step="1" value="12">
           <input id="weeks-range" type="range" min="0" max="42" step="1" value="12" aria-label="Gestational weeks slider">
           <div class="row-labels"><span>0w</span><span>T1 &lt;14w</span><span>T2 14–27w</span><span>T3 ≥28w</span><span>42w</span></div>
+          <div class="trimester-bar" aria-hidden="true"><span class="tb-seg t1">Trimester 1</span><span class="tb-seg t2">Trimester 2</span><span class="tb-seg t3">Trimester 3</span><span id="trimester-marker" class="tb-marker"></span></div>
           <p id="lmp-hint" class="hint">Tip: pick an LMP date and weeks update automatically. You can still adjust manually.</p>
         </fieldset>
 
@@ -154,7 +164,19 @@
         <div id="result-panel" class="result-card" aria-live="polite" tabindex="-1">
           <h2>Result</h2>
           <p class="muted">No check yet. Fill the form and press “Check medication”. The result will show a big category badge, plain action, trimester/condition/interaction flags, and source.</p>
+          <div class="result-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 220 96" width="220" height="96" role="presentation">
+              <circle cx="52" cy="26" r="13" fill="#0f766e"/><path d="M30 82c3-16 12-24 22-24s19 8 22 24z" fill="#0f766e"/>
+              <circle cx="168" cy="26" r="13" fill="#e8836b"/><path d="M146 82c3-16 12-24 22-24s19 8 22 24z" fill="#9a3b26"/>
+              <path d="M110 62c-6-4-9.5-6.8-9.5-10.4 0-2.8 2.1-5 4.9-5 1.9 0 3.7 1 4.6 2.6 1-1.6 2.8-2.6 4.7-2.6 2.8 0 4.9 2.2 4.9 5 0 3.6-3.5 6.4-9.6 10.4z" fill="#e8836b"/>
+              <path d="M78 44h-8M150 44h-8" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <button type="button" id="try-example-btn" class="btn secondary">Try example: Ibuprofen @24w + lisinopril</button>
           <div id="result-body"></div>
+          <div class="actions" id="share-row" hidden>
+            <button type="button" id="btn-share-result" class="btn secondary">Send result to pharmacist/family (WhatsApp)</button>
+          </div>
         </div>
         <div class="card small">
           <h3>How to read this (historical)</h3>
@@ -412,6 +434,22 @@
   </div>
   <p id="ai-voice-status" class="hint" style="margin:0;padding:0 12px 4px;background:#fff">Tip: tap <strong>Speak</strong> and ask by voice — no typing needed. Deep natural voice is selected first.</p>
   <p id="ai-mode-status" class="hint" style="margin:0;padding:0 12px 4px;background:#fff">Mode: on-device assistant.</p>
+  <div class="symptom-chips" aria-label="Quick symptom help">
+    <span class="chip-row-label">Urgent symptoms?</span>
+    <button type="button" data-symptom-msg="I have a fever">Fever</button>
+    <button type="button" data-symptom-msg="I am bleeding">Bleeding</button>
+    <button type="button" data-symptom-msg="I have a severe headache">Severe headache</button>
+    <button type="button" data-symptom-msg="My baby is moving much less today">Baby moving less</button>
+    <button type="button" data-symptom-msg="I had fits">Fits</button>
+  </div>
+  <div class="lang-chips" aria-label="Reply language">
+    <span class="chip-row-label">Reply in:</span>
+    <button type="button" data-lang="English">English</button>
+    <button type="button" data-lang="Nigerian Pidgin">Pidgin</button>
+    <button type="button" data-lang="Yoruba">Yorùbá</button>
+    <button type="button" data-lang="Igbo">Igbo</button>
+    <button type="button" data-lang="Hausa">Hausa</button>
+  </div>
   <div class="ai-chips">
     <button type="button" data-ai-q="How do I fill this form?">How do I fill this form?</button>
     <button type="button" data-ai-q="Can I take Ibuprofen at 24 weeks?">Check Ibuprofen @24w</button>
@@ -422,6 +460,8 @@
   <form id="ai-form" class="ai-form">
     <label class="sr-only" for="ai-input">Ask the PregSafe Assistant</label>
     <input id="ai-input" type="text" placeholder="Ask e.g. Can I take paracetamol?" autocomplete="off">
+    <label class="btn secondary ai-photo-btn" for="ai-photo-input" title="Send a photo of a medicine pack — the assistant will read the name and ask you to confirm it">Photo</label>
+    <input type="file" id="ai-photo-input" accept="image/*" class="sr-only" aria-label="Upload a photo of a medicine pack">
     <button type="submit" class="btn primary">Send</button>
   </form>
   <p class="ai-disclaimer">Demo assistant — educational help only, not medical advice. Always confirm with your clinician/pharmacist and the current label.</p>

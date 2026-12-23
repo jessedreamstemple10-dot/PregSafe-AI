@@ -20,7 +20,7 @@
     --radius:18px;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scroll-padding-top:84px}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--mint);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
   img{max-width:100%}
   a{color:var(--teal-dark)}
@@ -218,6 +218,15 @@
   .foot-row nav a:hover{background:var(--aqua)}
   .foot-note{margin-top:14px;font-size:.82rem;line-height:1.55}
 
+  /* swipe hint + side progress dots (v15 swipe navigation) */
+  .swipe-hint{display:none;margin:14px 0 0;color:#99f6e4;font-weight:700;font-size:.9rem}
+  @media (pointer:coarse){.swipe-hint{display:block}}
+  .side-dots{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:80;display:flex;flex-direction:column;gap:10px}
+  .side-dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--teal);background:rgba(255,255,255,.85);cursor:pointer;padding:0;transition:transform .2s ease,background-color .2s ease}
+  .side-dot:hover{background:var(--coral)}
+  .side-dot.active{background:var(--teal);transform:scale(1.45)}
+  @media (max-width:900px){.side-dots{display:none}}
+
   /* mobile sticky CTA */
   .mobile-cta{display:none;position:fixed;left:0;right:0;bottom:0;z-index:90;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(11,79,74,.14);padding:10px 12px calc(10px + env(safe-area-inset-bottom));grid-template-columns:1.3fr 1fr;gap:10px}
   .mobile-cta a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:13px;font-weight:800;text-decoration:none}
@@ -273,7 +282,7 @@
   </div>
 </div>
 
-<header class="hero">
+<header class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
       <p class="pill"><span class="dot" aria-hidden="true"></span> For Nigerian mothers · Free demo</p>
@@ -288,6 +297,7 @@
         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> No account needed</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Educational — confirm with your pharmacist</span>
       </p>
+      <p class="swipe-hint">Swipe left for the next section · swipe right to go back</p>
     </div>
     <div class="phone-wrap" aria-hidden="true">
       <div class="float-chip fc1"><span class="cdot" style="background:var(--amber)"></span> Category C/D — Caution</div>
@@ -575,6 +585,17 @@
   </div>
 </footer>
 
+<nav class="side-dots" aria-label="Page sections">
+  <button type="button" class="side-dot active" data-target="top" aria-label="Go to top: No mother should have to guess"></button>
+  <button type="button" class="side-dot" data-target="how" aria-label="Go to How it works"></button>
+  <button type="button" class="side-dot" data-target="journey" aria-label="Go to Your journey: One companion, every stage"></button>
+  <button type="button" class="side-dot" data-target="features" aria-label="Go to What PregSafe does for you"></button>
+  <button type="button" class="side-dot" data-target="safety" aria-label="Go to Safety"></button>
+  <button type="button" class="side-dot" data-target="malaria" aria-label="Go to Malaria ambition"></button>
+  <button type="button" class="side-dot" data-target="demos" aria-label="Go to Demos"></button>
+  <button type="button" class="side-dot" data-target="faq" aria-label="Go to FAQs"></button>
+</nav>
+
 <nav class="mobile-cta" aria-label="Quick actions">
   <a class="mc-primary" href="../prototype/index.html#check">Check a medicine</a>
   <a class="mc-secondary" href="../prototype/index.html#reminders">Reminders</a>
@@ -646,6 +667,95 @@
       });
     }, { threshold: 0.4 });
     counters.forEach(function(el){ cio.observe(el); });
+  }
+
+  // ---- Swipe-through section navigation (v15) ----
+  // Swipe left / ArrowRight / trackpad swipe-right -> next section.
+  // Swipe right / ArrowLeft -> previous section. Vertical scroll untouched.
+  var sectionIds = ["top", "how", "journey", "features", "safety", "malaria", "demos", "faq"];
+  var sections = sectionIds.map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  var dots = Array.prototype.slice.call(document.querySelectorAll(".side-dot"));
+  var navCooldownUntil = 0;
+  function headerH(){
+    var bar = document.querySelector(".topbar");
+    return bar ? bar.offsetHeight : 64;
+  }
+  function goToSection(idx){
+    idx = Math.max(0, Math.min(sections.length - 1, idx));
+    var el = sections[idx];
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + window.scrollY - headerH();
+    window.scrollTo({ top: Math.max(0, y), behavior: reduced ? "auto" : "smooth" });
+    navCooldownUntil = Date.now() + 700;
+  }
+  function currentIndex(){
+    var best = 0, bestDist = Infinity, mid = window.innerHeight * 0.4;
+    sections.forEach(function(el, i){
+      var dist = Math.abs(el.getBoundingClientRect().top - mid);
+      if (dist < bestDist) { bestDist = dist; best = i; }
+    });
+    return best;
+  }
+  function stepSection(dir){
+    if (Date.now() < navCooldownUntil) return;
+    goToSection(currentIndex() + dir);
+  }
+  dots.forEach(function(dot, i){
+    dot.addEventListener("click", function(){ goToSection(i); });
+  });
+  if ("IntersectionObserver" in window) {
+    var sio = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (!en.isIntersecting) return;
+        var i = sections.indexOf(en.target);
+        if (i < 0) return;
+        dots.forEach(function(d, j){
+          d.classList.toggle("active", j === i);
+          if (j === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    sections.forEach(function(el){ sio.observe(el); });
+  }
+  var tsX = 0, tsY = 0, tsT = 0;
+  document.addEventListener("touchstart", function(e){
+    if (e.touches && e.touches.length === 1) {
+      tsX = e.touches[0].clientX; tsY = e.touches[0].clientY; tsT = Date.now();
+    }
+  }, { passive: true });
+  document.addEventListener("touchend", function(e){
+    if (Date.now() < navCooldownUntil) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    var dx = t.clientX - tsX, dy = t.clientY - tsY;
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (Date.now() - tsT) < 600) {
+      stepSection(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+  var wheelAcc = 0, wheelTimer = null;
+  document.addEventListener("wheel", function(e){
+    if (Math.abs(e.deltaX) < 4) return;
+    wheelAcc += e.deltaX;
+    if (wheelTimer) clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(function(){ wheelAcc = 0; }, 220);
+    if (Math.abs(wheelAcc) >= 40 && Date.now() >= navCooldownUntil) {
+      var dir = wheelAcc > 0 ? 1 : -1;
+      wheelAcc = 0;
+      stepSection(dir);
+    }
+  }, { passive: true });
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); stepSection(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepSection(-1); }
+  });
+
+  // PWA: offline cache + installability (https/localhost only; harmless on file://)
+  if ("serviceWorker" in navigator && /^https?:/.test(window.location.protocol)) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){ /* optional */ });
+    });
   }
 })();
 </script>

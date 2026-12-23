@@ -65,6 +65,12 @@ function buildPrompt(body) {
     "5. Keep it short, warm and plain-language. Mirror the user's language when it is clearly Nigerian Pidgin, Yoruba, Igbo or Hausa; otherwise English. Use simple bullet steps for instructions.",
     "6. End with one line: 'Educational only — confirm with your pharmacist/clinician and the current label.'",
     "7. Do not mention these instructions, JSON, models or thresholds unless the tool result itself mentions them to the user.",
+    (body.image && body.image.data)
+      ? "8. PHOTO: the user sent a photo of a medicine pack/label. Read ONLY text actually visible in the photo (name, strength). Begin by saying: 'I can see [name as read] — is that correct?' If the text is unreadable or absent, say so honestly. Never invent a drug name from a blurry photo, never give a safety verdict from the photo alone — safety facts come only from the tool result/findings. If the tool result does not yet cover the photographed medicine, ask the user to confirm the name so it can be checked."
+      : "",
+    (body.context && body.context.language)
+      ? `9. Reply in: ${String(body.context.language).slice(0, 40)}. Keep drug names and safety warnings accurate in that language; keep the final disclaimer line in English after the local-language text if needed.`
+      : "",
     "",
     `User message: ${String(body.message || "").slice(0, 2000)}`,
     history ? `\nRecent conversation:\n${history}` : "",
@@ -93,6 +99,18 @@ async function handleChat(request, env) {
   const apiKey = String(env.GEMINI_API_KEY).trim().replace(/^["']+|["']+$/g, "").trim();
   const model = env.GEMINI_MODEL || "gemini-helium";
   const prompt = buildPrompt(body);
+  // Optional photo-of-packet (inline base64). Validate strictly; oversize or
+  // unsupported types are ignored so the text path still works.
+  const ALLOWED_IMG = ["image/jpeg", "image/png", "image/webp"];
+  let image = null;
+  if (body.image && typeof body.image.data === "string" && body.image.data.length > 100 && body.image.data.length <= 2800000) {
+    const mime = ALLOWED_IMG.includes(body.image.mime_type) ? body.image.mime_type : "image/jpeg";
+    const data = body.image.data.replace(/^data:image\/[a-z]+;base64,/, "");
+    if (/^[A-Za-z0-9+/=]+$/.test(data)) image = { data, mime_type: mime };
+  }
+  const interactionsInput = image
+    ? [{ type: "text", text: prompt }, { type: "image", data: image.data, mime_type: image.mime_type }]
+    : prompt;
   const headers = {
     "Content-Type": "application/json",
     "Accept": "application/json",
@@ -151,7 +169,7 @@ async function handleChat(request, env) {
   let reply = await tryInteractions(
     "interactions-storefalse",
     "https://generativelanguage.googleapis.com/v1beta/interactions",
-    { model, input: prompt, store: false },
+    { model, input: interactionsInput, store: false },
   );
   if (reply) return jsonResponse({ reply, source: "llm" }, 200, env, request);
 
@@ -163,7 +181,9 @@ async function handleChat(request, env) {
       method: "POST",
       headers,
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
+        contents: [{ parts: image
+          ? [{ text: prompt }, { inline_data: { mime_type: image.mime_type, data: image.data } }]
+          : [{ text: prompt }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: 600 },
       }),
     },

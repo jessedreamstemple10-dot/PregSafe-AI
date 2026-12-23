@@ -1,0 +1,13 @@
+{
+  "name": "PregSafe AI — Medication Checker",
+  "short_name": "PregSafe AI",
+  "description": "Check medicines in pregnancy by name, scan or voice. Educational demo — not medical advice.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6FBF9",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "../assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
