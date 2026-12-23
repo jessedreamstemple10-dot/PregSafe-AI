@@ -1,0 +1,46 @@
+# Render blueprint for the PregSafe backend (free plan).
+# Deploy: render.com -> New -> Blueprint -> select this repo -> Apply.
+# Then set the WHATSAPP_PROVIDER + provider credentials in the dashboard
+# (Environment tab) — values stay secret there, never in git.
+# Free services sleep after inactivity (~1 min wake); fine for demos.
+services:
+  - type: web
+    name: pregsafe-backend
+    runtime: python
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.0"
+      # Messaging provider: demo (default, sends nothing) | meta | twilio
+      - key: WHATSAPP_PROVIDER
+        value: demo
+        sync: false
+      # Meta WhatsApp Cloud API (required when WHATSAPP_PROVIDER=meta)
+      - key: META_WHATSAPP_TOKEN
+        sync: false
+      - key: META_PHONE_NUMBER_ID
+        sync: false
+      - key: META_API_VERSION
+        value: v21.0
+      - key: META_TEMPLATE_NAME
+        sync: false
+      - key: META_TEMPLATE_LANGUAGE
+        value: en_US
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      # Twilio (required when WHATSAPP_PROVIDER=twilio)
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: TWILIO_SMS_FROM
+        sync: false

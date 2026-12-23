@@ -6,5 +6,8 @@
 // NEVER put an API key here — the key lives only as a Worker secret.
 window.PREGSAFE_CONFIG = {
   llmEndpoint: "https://pregsafe-chat.jessedream-pregsafe.workers.dev/chat",
-  feedbackEndpoint: ""
+  feedbackEndpoint: "",
+  // Deployed backend URL (Render, backend/render.yaml) for real WhatsApp
+  // sending via Meta/Twilio. Leave "" to keep the wa.me demo flow only.
+  backendUrl: ""
 };

@@ -306,6 +306,15 @@ with tab_overview:
         sweep = best.get("abstention_sweep") or []
         if sweep:
             st.dataframe(sweep, use_container_width=True, hide_index=True)
+            try:
+                st.bar_chart(
+                    [{"threshold": str(r.get("threshold")), "coverage": float(r.get("coverage", 0) or 0)} for r in sweep],
+                    x="threshold", y="coverage",
+                )
+                st.caption("Abstention sweep: coverage falls as the confidence threshold rises. "
+                           "The chosen threshold maximises coverage under the 5% dangerous-as-safe cap (see best_params.json).")
+            except Exception:
+                pass
     else:
         st.info("No tuning output yet. Run: `py training/tune_nb.py --csv <Kaggle CSV>` (see Retrain checklist tab).")
 

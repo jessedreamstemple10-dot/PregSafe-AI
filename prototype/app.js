@@ -401,6 +401,12 @@
       if (hfWarn.length) {
         html += '<div class="alert-box warn"><strong>Herb / food cautions:</strong><ul>' + hfWarn.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul></div>";
       }
+      try {
+        var mlUnknown = window.PregSafeNB ? window.PregSafeNB.predict(query, "", "") : null;
+        if (mlUnknown && mlUnknown.probabilities) {
+          html += '<div class="alert-box info"><strong>Fallback model estimate (unknown drug only):</strong> raw ' + esc(mlUnknown.raw_category) + " · decision " + esc(mlUnknown.decision) + aiProbBars(mlUnknown) + '<br>This estimate does NOT change the “Cannot assess” result above — a pharmacist/clinician must review before use.</div>';
+        }
+      } catch (e) { /* meter is optional */ }
     } else {
       var matchText = res.confidence === "exact" ? "Matched known drug in prototype database" : "Fuzzy match in prototype database — please verify this is the right drug";
       var matchCls = res.confidence === "exact" ? "match-exact" : "match-fuzzy";
@@ -411,6 +417,35 @@
         '<span class="match-pill ' + matchCls + '">' + esc(matchText) + '</span></div></div>';
       html += '<p class="action-sentence">' + esc(action) + '</p>';
       if (drug.categoryNote) html += '<div class="alert-box info"><strong>Category note:</strong> ' + esc(drug.categoryNote) + '</div>';
+
+      html += (function () {
+        var nodes = [];
+        inters.slice(0, 3).forEach(function (w) { nodes.push({ label: w.withMed, kind: "danger" }); });
+        herbs.slice(0, 2).forEach(function (h) { nodes.push({ label: h, kind: "warn" }); });
+        checkedFoods().slice(0, 2).forEach(function (f) { nodes.push({ label: f, kind: "warn" }); });
+        condFlags.slice(0, 2).forEach(function (c) { nodes.push({ label: CONDITION_LABELS[c] || c, kind: "cond" }); });
+        if (!nodes.length) return "";
+        var colors = { danger: "#b91c1c", warn: "#b45309", cond: "#6d28d9" };
+        var cx = 320, cy = 118, rx = 212, ry = 80, parts = [];
+        parts.push('<svg viewBox="0 0 640 236" class="interaction-svg" role="img" aria-label="Interaction map for ' + esc(drug.name) + '">');
+        nodes.forEach(function (n, i) {
+          var a = -Math.PI / 2 + (2 * Math.PI * i) / nodes.length;
+          var x = Math.max(72, Math.min(568, cx + Math.cos(a) * rx));
+          var y = Math.max(30, Math.min(206, cy + Math.sin(a) * ry));
+          n._x = x; n._y = y;
+          parts.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(0) + '" y2="' + y.toFixed(0) + '" stroke="' + colors[n.kind] + '" stroke-width="2.5"' + (n.kind === "warn" ? ' stroke-dasharray="6 4"' : "") + "/>");
+        });
+        parts.push('<rect x="' + (cx - 108) + '" y="' + (cy - 31) + '" width="216" height="62" rx="16" fill="#0f766e"/>');
+        parts.push('<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">' + esc(String(drug.name).slice(0, 24)) + "</text>");
+        parts.push('<text x="' + cx + '" y="' + (cy + 19) + '" text-anchor="middle" fill="#ccfbf1" font-size="12" font-weight="700">Category ' + esc(drug.category) + "</text>");
+        nodes.forEach(function (n) {
+          var lab = String(n.label || "").slice(0, 17);
+          parts.push('<rect x="' + (n._x - 62).toFixed(0) + '" y="' + (n._y - 17).toFixed(0) + '" width="124" height="34" rx="17" fill="#ffffff" stroke="' + colors[n.kind] + '" stroke-width="2.5"/>');
+          parts.push('<text x="' + n._x.toFixed(0) + '" y="' + (n._y + 4).toFixed(0) + '" text-anchor="middle" fill="#17323F" font-size="12" font-weight="700">' + esc(lab) + "</text>");
+        });
+        parts.push("</svg>");
+        return '<div class="interaction-map" aria-label="Interaction map"><p class="hint"><strong>Interaction map:</strong> red = medicine interaction, amber dashed = herb/food, purple = condition caution. Always confirm with a pharmacist.</p>' + parts.join("") + "</div>";
+      })();
 
       if (trimWarn.length) {
         html += '<div class="alert-box warn"><strong>Trimester timing (' + esc(window.PREGSAFE_RULES.trimesterLabel(weeks)) + '):</strong><ul>' +
@@ -577,6 +612,17 @@
     else base += "<br>Tell me a medicine name as well (e.g. <em>“warfarin and leafy greens?”</em>) and I’ll check that pairing. Anything you tick/add on the form is also checked automatically.";
     return base;
   }
+  function aiProbBars(ml) {
+    if (!ml || !ml.probabilities) return "";
+    var order = ["A", "B", "C", "D", "X"];
+    var colors = { A: "#1B7A43", B: "#1B7A43", C: "#b45309", D: "#c2410c", X: "#b91c1c" };
+    var rows = order.map(function (k) {
+      var p = Math.round((ml.probabilities[k] || 0) * 100);
+      var hot = k === ml.raw_category ? " prob-hot" : "";
+      return '<div class="prob-row' + hot + '"><span class="prob-lab">' + k + '</span><span class="prob-track"><span class="prob-fill" style="width:' + p + "%;background:" + colors[k] + '"></span></span><span class="prob-pct">' + p + "%</span></div>";
+    }).join("");
+    return '<div class="prob-bars" role="img" aria-label="Model probabilities for this unknown drug: raw category ' + esc(ml.raw_category) + ", confidence " + Math.round((ml.confidence || 0) * 100) + '%">' + rows + '</div><p class="hint">Bars = model guess distribution for this unknown drug only — not a safety score.</p>';
+  }
   function aiDrugSection(rawText, weeks, extraMeds, parsed) {
     var cleaned = rawText.replace(/\b(can i|take|taking|check|is|at|weeks?|week|\d+)\b/gi, " ").trim() || rawText;
     var m = matchDrug(cleaned);
@@ -598,12 +644,13 @@
     var ml = null;
     try { if (window.PregSafeNB) ml = window.PregSafeNB.predict(cleaned || rawText, "", ""); } catch (e) { ml = null; }
     if (ml && ml.decision === "ACCEPT") {
+      // (confidence bars appended below via aiProbBars)
       lastToolResult = { decision: "ML_ACCEPT", raw_category: ml.raw_category, confidence: ml.confidence, intents: parsed.intents };
-      return { html: "That medicine isn’t in our checked database, so this is a <strong>model estimate only</strong>: Category <strong>" + esc(ml.raw_category) + "</strong> (confidence " + Math.round(ml.confidence * 100) + "%, source: " + esc(ml.source) + "). Not a safety guarantee — confirm with a pharmacist/clinician before use.", drug: null };
+      return { html: "That medicine isn’t in our checked database, so this is a <strong>model estimate only</strong>: Category <strong>" + esc(ml.raw_category) + "</strong> (confidence " + Math.round(ml.confidence * 100) + "%, source: " + esc(ml.source) + ")." + aiProbBars(ml) + "<br>Not a safety guarantee — confirm with a pharmacist/clinician before use.", drug: null };
     }
     if (ml && ml.decision === "CAUTION_REVIEW") {
       lastToolResult = { decision: "ML_CAUTION", raw_category: ml.raw_category, p_d_plus_x: ml.p_d_plus_x, intents: parsed.intents };
-      return { html: "That medicine isn’t in our checked database and the model <strong>escalated it for safety review</strong> (raw " + esc(ml.raw_category) + ", P(D)+P(X)=" + Math.round(ml.p_d_plus_x * 100) + "%). Please ask a pharmacist/clinician before use — I won’t guess it’s safe.", drug: null };
+      return { html: "That medicine isn’t in our checked database and the model <strong>escalated it for safety review</strong> (raw " + esc(ml.raw_category) + ", P(D)+P(X)=" + Math.round(ml.p_d_plus_x * 100) + "%)." + aiProbBars(ml) + "<br>Please ask a pharmacist/clinician before use — I won’t guess it’s safe.", drug: null };
     }
     lastToolResult = { decision: "NO_MATCH", intents: parsed.intents };
     return { html: "I couldn’t match a known medicine in that message. Please type the <strong>generic name</strong> (e.g. <em>paracetamol</em>, <em>amoxicillin</em>) or a known brand (e.g. <em>Panadol</em>, <em>Coartem</em>), plus your weeks — e.g. <em>“Can I take Ibuprofen at 24 weeks?”</em> If it isn’t in our database I’ll say “Cannot assess” rather than guess.", drug: null };
@@ -745,6 +792,11 @@
         sections.push("Which medicine do you mean by “it”? Type its <strong>generic name or brand</strong> (e.g. <em>ibuprofen</em>, <em>Panadol</em>, <em>Coartem</em>) and I’ll check it straight away.");
         lastToolResult = { decision: "CLARIFY_DRUG", intents: intents };
         drugSectionDone = true;
+      } else if (!matchedNow && !herbIntent && (intents.indexOf("drugcheck") !== -1 || intents.indexOf("interaction") !== -1 || intents.length === 0)) {
+        // Explicit drug question with no lookup hit: let aiDrugSection run
+        // the ML fallback (with abstention + confidence bars) or NO_MATCH.
+        var unknownProduced = aiDrugSection(raw, weeks, null, parsed);
+        if (unknownProduced.html) { sections.push(unknownProduced.html); drugSectionDone = true; }
       }
     }
     if (intents.indexOf("herbfood") !== -1 && !drugSectionDone) {
@@ -808,10 +860,16 @@
     if (!botDiv || !lastToolResult) return;
     var dec = lastToolResult.decision || "";
     if (dec !== "LOOKUP" && dec !== "ML_ACCEPT" && dec !== "ML_CAUTION") return;
+    var catLetter = String(lastToolResult.category || "").replace("*", "").slice(0, 1).toUpperCase();
+    var stepList;
+    if (dec !== "LOOKUP") stepList = [["findcare", "Find a pharmacist"], ["interact", "Check interactions"], ["reminder", "Set a reminder"]];
+    else if (catLetter === "X") stepList = [["findcare", "Find a pharmacist urgently"], ["reminder", "Set a reminder"]];
+    else if (catLetter === "D" || catLetter === "C") stepList = [["findcare", "Find a pharmacist"], ["interact", "Check interactions"], ["reminder", "Set a reminder"]];
+    else stepList = [["reminder", "Set a reminder"], ["interact", "Check interactions"], ["findcare", "Find care"]];
     var row = document.createElement("div");
     row.className = "ai-feedback";
     row.innerHTML = "<span class=\"hint\">Next steps:</span> ";
-    [["findcare", "Find a pharmacist"], ["reminder", "Set a reminder"], ["interact", "Check interactions"]].forEach(function (pair) {
+    stepList.forEach(function (pair) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "btn secondary ai-feedback-btn";
@@ -850,22 +908,30 @@
       speakText(html);
     }
     if (useLlm) {
-      fetch(cfg.llmEndpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.assign({
-          message: v || "I sent a photo of a medicine pack. What medicine is this?",
-          history: aiState.history.slice(-8), context: aiFormContext(),
-          toolResult: Object.assign({}, lastToolResult, { findings: aiStripHtml(localHtml).slice(0, 3000) })
-        }, imagePayload ? { image: imagePayload } : {}))
-      }).then(function (r) {
-        if (!r.ok) throw new Error("llm " + r.status);
-        return r.json();
-      }).then(function (j) {
-        var t = j && j.reply ? String(j.reply).trim() : "";
-        if (t) finish(esc(t).replace(/\n/g, "<br>"), "llm");
-        else finish(localHtml, "local");
-      }).catch(function () { finish(localHtml, "local"); });
+      var llmAttempt = function (retried) {
+        fetch(cfg.llmEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({
+            message: v || "I sent a photo of a medicine pack. What medicine is this?",
+            history: aiState.history.slice(-8), context: aiFormContext(),
+            toolResult: Object.assign({}, lastToolResult, { findings: aiStripHtml(localHtml).slice(0, 3000) })
+          }, imagePayload ? { image: imagePayload } : {}))
+        }).then(function (r) {
+          if (!r.ok) throw new Error("llm " + r.status);
+          return r.json();
+        }).then(function (j) {
+          var t = j && j.reply ? String(j.reply).trim() : "";
+          if (t) finish(esc(t).replace(/\n/g, "<br>"), "llm");
+          else finish(localHtml, "local");
+        }).catch(function () {
+          // One retry after a short pause (covers transient 429/503/network
+          // blips — common on free tiers and photo requests), then local.
+          if (!retried) setTimeout(function () { llmAttempt(true); }, 2500);
+          else finish(localHtml, "local");
+        });
+      };
+      llmAttempt(false);
     } else {
       finish(localHtml, "local");
     }
@@ -1904,6 +1970,39 @@
       lines.push("Please confirm with a pharmacist/clinician and the current label before use.");
       window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
     });
+
+    var svcBtn = $("btn-send-service");
+    if (svcBtn) {
+      var cfgSvc = window.PREGSAFE_CONFIG || {};
+      if (cfgSvc.backendUrl) svcBtn.hidden = false;
+      svcBtn.addEventListener("click", function () {
+        var base = String(cfgSvc.backendUrl || "").replace(/\/$/, "");
+        var consentEl = $("rem-consent");
+        function val(id) { var el = $(id); return el ? el.value : ""; }
+        function setStatus(msg) { var el = $("rem-status"); if (el) el.textContent = msg; }
+        var payload = {
+          mother_name: val("mother-name"), phone: val("phone"), channel: "whatsapp",
+          visits: collectAncVisits(), vaccines: collectVaccines(),
+          facility: val("facility"), hcp_name: val("hcp-name"),
+          consent: consentEl ? consentEl.checked : false
+        };
+        if (!payload.phone) { setStatus("Add the mother’s WhatsApp number first."); return; }
+        if (!payload.consent) { setStatus("Tick the consent box first — automated WhatsApp messages need the mother’s permission."); return; }
+        setStatus("Sending via WhatsApp service…");
+        fetch(base + "/reminders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+          .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+          .then(function (out) {
+            if (out.status >= 400) throw new Error((out.json && out.json.detail) || "Could not create reminder");
+            return fetch(base + "/reminders/" + out.json.id + "/send", { method: "POST" });
+          })
+          .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+          .then(function (out) {
+            if (out.status >= 400) setStatus("WhatsApp service: " + ((out.json && out.json.detail) || "error") + " — use Open WhatsApp instead.");
+            else setStatus("WhatsApp reminder sent via " + (out.json.provider || "service") + " (" + (out.json.status || "sent") + ").");
+          })
+          .catch(function (e) { setStatus("WhatsApp service unreachable (" + e.message + ") — use Open WhatsApp below."); });
+      });
+    }
 
     if ("serviceWorker" in navigator && /^https?:/.test(window.location.protocol)) {
       window.addEventListener("load", function () {

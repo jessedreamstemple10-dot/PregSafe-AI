@@ -9,10 +9,11 @@ Design (safety-first):
   3. ML model (joblib, trained in Colab) is only a fallback for unknown
      drugs and ABSTAINS ("UNKNOWN — ask a clinician") below its confidence
      threshold or when P(D)+P(X) is non-trivial.
-  4. Reminders: stored in-memory for the demo. WhatsApp/SMS sending uses
-     Twilio ONLY if TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM
-     are set; otherwise the endpoint returns 503 with setup instructions.
-     The static prototype (prototype/) instead opens wa.me / sms: links.
+  4. Reminders: stored in-memory for the demo. Real WhatsApp/SMS sending is
+     configured by WHATSAPP_PROVIDER=meta|twilio plus provider credentials
+     (see whatsapp_status() / docs/USER_STEPS.md §E2); the default demo mode
+     returns 503/queued_demo and the static prototype uses wa.me / sms: links.
+     Automated sending to patients requires explicit consent=true.
 
 SAFETY: Historical FDA letter categories (A/B/C/D/X) were removed by the
 FDA in 2015 (PLLR). This service is a teaching/demo prototype, not a
@@ -27,13 +28,19 @@ Optional env:
   PREGSAFE_MODEL=path/to/pregsafe_model.joblib (notebook export)
 """
 
+import base64
+import hashlib
+import hmac
 import json
 import os
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import datetime
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="PregSafe AI — demo backend", version="0.1.0")
@@ -259,6 +266,7 @@ class ReminderIn(BaseModel):
     vaccines: list = Field([], description="[{name, due_date, given}]")
     facility: Optional[str] = None
     hcp_name: Optional[str] = None
+    consent: bool = Field(False, description="Patient opt-in for automated WhatsApp/SMS reminders (required when a real provider is configured)")
 
 
 REMINDERS: dict = {}
@@ -296,6 +304,7 @@ class NotifyIn(BaseModel):
     patient_phone: str = Field(..., description="Patient callback number, international format")
     message: str
     channel: str = Field("whatsapp", description="whatsapp | sms")
+    consent: bool = Field(False, description="Sender consent recorded by the UI (required for automated patient-facing sends)")
 
 
 class InboundIn(BaseModel):
@@ -393,6 +402,170 @@ def ml_predict(name: str):
         return None, None, f"ml_error:{exc}"
 
 
+# ------------------------------------------------------------- WhatsApp ----
+# Real sending is OFF by default (WHATSAPP_PROVIDER=demo). Set =meta or =twilio
+# plus that provider's credentials in env (see /whatsapp/status for booleans).
+# Stdlib urllib only — no SDK dependency. Errors are sanitised (provider
+# message only, never credentials) and surfaced as HTTP 502.
+def _wa_provider() -> str:
+    return (os.getenv("WHATSAPP_PROVIDER", "demo") or "demo").strip().lower()
+
+
+def whatsapp_status() -> dict:
+    provider = _wa_provider()
+    meta = {
+        "token_set": bool(os.getenv("META_WHATSAPP_TOKEN")),
+        "phone_number_id_set": bool(os.getenv("META_PHONE_NUMBER_ID")),
+        "api_version": os.getenv("META_API_VERSION") or "v21.0",
+        "template_name": os.getenv("META_TEMPLATE_NAME", ""),
+        "template_language": os.getenv("META_TEMPLATE_LANGUAGE") or "en_US",
+        "webhook_verify_token_set": bool(os.getenv("META_WEBHOOK_VERIFY_TOKEN")),
+        "app_secret_set": bool(os.getenv("META_APP_SECRET")),
+    }
+    twilio = {
+        "account_sid_set": bool(os.getenv("TWILIO_ACCOUNT_SID")),
+        "auth_token_set": bool(os.getenv("TWILIO_AUTH_TOKEN")),
+        "whatsapp_from_set": bool(os.getenv("TWILIO_WHATSAPP_FROM")),
+        "sms_from_set": bool(os.getenv("TWILIO_SMS_FROM")),
+    }
+    configured = (
+        (meta["token_set"] and meta["phone_number_id_set"]) if provider == "meta"
+        else (twilio["account_sid_set"] and twilio["auth_token_set"]
+              and (twilio["whatsapp_from_set"] or twilio["sms_from_set"])) if provider == "twilio"
+        else False
+    )
+    return {
+        "provider": provider,
+        "configured": configured,
+        "meta": meta,
+        "twilio": twilio,
+        "consent_required_when_configured": True,
+        "note": "Demo mode sends nothing. Set WHATSAPP_PROVIDER=meta|twilio + credentials to enable real sending (see docs/USER_STEPS.md).",
+    }
+
+
+def _digits_phone(phone: str) -> str:
+    return "".join(ch for ch in str(phone or "") if ch.isdigit())
+
+
+def _provider_error(prefix: str, exc: Exception) -> HTTPException:
+    detail = ""
+    if isinstance(exc, urllib.error.HTTPError):
+        try:
+            raw = exc.read().decode("utf-8", "replace")
+            parsed = json.loads(raw)
+            detail = str((parsed.get("error") or {}).get("message") or parsed.get("message") or raw)[:300]
+        except Exception:
+            detail = str(exc)[:300]
+        return HTTPException(502, f"{prefix} error HTTP {exc.code}: {detail}")
+    return HTTPException(502, f"{prefix} request failed: {str(exc)[:300]}")
+
+
+def send_whatsapp(to_phone: str, text: str, template_param: Optional[str] = None) -> dict:
+    """Send one WhatsApp message via the configured provider (meta|twilio)."""
+    provider = _wa_provider()
+    digits = _digits_phone(to_phone)
+    if not digits:
+        raise HTTPException(422, "phone number must contain digits in international format")
+    if provider == "meta":
+        token = os.getenv("META_WHATSAPP_TOKEN", "")
+        phone_id = os.getenv("META_PHONE_NUMBER_ID", "")
+        missing = [n for n, v in (("META_WHATSAPP_TOKEN", token), ("META_PHONE_NUMBER_ID", phone_id)) if not v]
+        if missing:
+            raise HTTPException(503, f"Meta WhatsApp not configured; missing env: {', '.join(missing)}")
+        version = os.getenv("META_API_VERSION") or "v21.0"
+        template_name = os.getenv("META_TEMPLATE_NAME", "")
+        if template_name:
+            payload = {
+                "messaging_product": "whatsapp", "to": digits, "type": "template",
+                "template": {
+                    "name": template_name,
+                    "language": {"code": os.getenv("META_TEMPLATE_LANGUAGE") or "en_US"},
+                    "components": [{
+                        "type": "body",
+                        "parameters": [{"type": "text", "text": template_param or "there"}],
+                    }],
+                },
+            }
+        else:
+            payload = {
+                "messaging_product": "whatsapp", "to": digits, "type": "text",
+                "text": {"body": text},
+            }
+        req = urllib.request.Request(
+            f"https://graph.facebook.com/{version}/{phone_id}/messages",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8") or "{}")
+        except Exception as exc:
+            raise _provider_error("Meta WhatsApp", exc) from exc
+        messages = data.get("messages") or []
+        return {"provider": "meta", "id": (messages[0].get("id") if messages else None),
+                "status": (messages[0].get("message_status") if messages else "sent")}
+    if provider == "twilio":
+        sid = os.getenv("TWILIO_ACCOUNT_SID", "")
+        token = os.getenv("TWILIO_AUTH_TOKEN", "")
+        from_ = os.getenv("TWILIO_WHATSAPP_FROM", "")
+        missing = [n for n, v in (("TWILIO_ACCOUNT_SID", sid), ("TWILIO_AUTH_TOKEN", token),
+                                  ("TWILIO_WHATSAPP_FROM", from_)) if not v]
+        if missing:
+            raise HTTPException(503, f"Twilio WhatsApp not configured; missing env: {', '.join(missing)}")
+        form = urllib.parse.urlencode({
+            "From": from_ if from_.startswith("whatsapp:") else f"whatsapp:{from_}",
+            "To": f"whatsapp:+{digits}", "Body": text,
+        }).encode("utf-8")
+        basic = base64.b64encode(f"{sid}:{token}".encode("utf-8")).decode("ascii")
+        req = urllib.request.Request(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            data=form,
+            headers={"Content-Type": "application/x-www-form-urlencoded",
+                     "Authorization": f"Basic {basic}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8") or "{}")
+        except Exception as exc:
+            raise _provider_error("Twilio WhatsApp", exc) from exc
+        return {"provider": "twilio", "id": data.get("sid"), "status": data.get("status")}
+    raise HTTPException(503, "Demo mode: WhatsApp sending is not configured. Set "
+                             "WHATSAPP_PROVIDER=meta|twilio plus provider credentials, or use the prototype wa.me buttons.")
+
+
+def send_sms(to_phone: str, text: str) -> dict:
+    """SMS is Twilio-only (Meta WhatsApp Cloud API has no SMS channel)."""
+    if _wa_provider() != "twilio":
+        raise HTTPException(422, "SMS channel requires WHATSAPP_PROVIDER=twilio (Meta provider is WhatsApp-only).")
+    sid = os.getenv("TWILIO_ACCOUNT_SID", "")
+    token = os.getenv("TWILIO_AUTH_TOKEN", "")
+    from_ = os.getenv("TWILIO_SMS_FROM", "")
+    missing = [n for n, v in (("TWILIO_ACCOUNT_SID", sid), ("TWILIO_AUTH_TOKEN", token),
+                              ("TWILIO_SMS_FROM", from_)) if not v]
+    if missing:
+        raise HTTPException(503, f"Twilio SMS not configured; missing env: {', '.join(missing)}")
+    form = urllib.parse.urlencode({
+        "From": from_, "To": f"+{_digits_phone(to_phone)}", "Body": text,
+    }).encode("utf-8")
+    basic = base64.b64encode(f"{sid}:{token}".encode("utf-8")).decode("ascii")
+    req = urllib.request.Request(
+        f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+        data=form,
+        headers={"Content-Type": "application/x-www-form-urlencoded",
+                 "Authorization": f"Basic {basic}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8") or "{}")
+    except Exception as exc:
+        raise _provider_error("Twilio SMS", exc) from exc
+    return {"provider": "twilio-sms", "id": data.get("sid"), "status": data.get("status")}
+
+
 # ------------------------------------------------------------------ routes --
 @app.get("/health")
 def health():
@@ -465,34 +638,41 @@ def _reminder_text(r: dict) -> str:
     return "\n".join(lines)
 
 
+@app.get("/whatsapp/status")
+def get_whatsapp_status():
+    """Which messaging provider is configured (booleans only — no secret values)."""
+    return whatsapp_status()
+
+
 @app.post("/reminders/{rid}/send")
 def send_reminder(rid: str):
-    """Send via Twilio if configured; otherwise 503 (demo mode)."""
+    """Send a reminder via the configured provider (meta|twilio).
+
+    Demo provider (default) sends nothing and returns 503, preserving the
+    wa.me deep-link flow in the frontends. Real providers require the
+    reminder's consent=true (422 otherwise)."""
     if rid not in REMINDERS:
         raise HTTPException(404, "reminder not found")
     r = REMINDERS[rid]
-    sid = os.getenv("TWILIO_ACCOUNT_SID")
-    token = os.getenv("TWILIO_AUTH_TOKEN")
-    whatsapp_from = os.getenv("TWILIO_WHATSAPP_FROM")  # e.g. whatsapp:+14155238886
-    sms_from = os.getenv("TWILIO_SMS_FROM")
-    if not (sid and token and (whatsapp_from or sms_from)):
+    status = whatsapp_status()
+    if _wa_provider() == "demo" or not status["configured"]:
         raise HTTPException(
             503,
-            "Demo mode: messaging not configured. Set TWILIO_ACCOUNT_SID, "
-            "TWILIO_AUTH_TOKEN and TWILIO_WHATSAPP_FROM/TWILIO_SMS_FROM, or use "
-            "the prototype's wa.me / sms: buttons.",
+            "Demo mode: messaging not configured. Set WHATSAPP_PROVIDER=meta with "
+            "META_WHATSAPP_TOKEN + META_PHONE_NUMBER_ID, or WHATSAPP_PROVIDER=twilio "
+            "with TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM, "
+            "or use the prototype's wa.me / sms: buttons. See GET /whatsapp/status.",
         )
-    from twilio.rest import Client  # optional dependency
-
-    client = Client(sid, token)
-    to = r["phone"]
-    if r.get("channel") == "whatsapp" and whatsapp_from:
-        msg = client.messages.create(
-            from_=whatsapp_from, to=f"whatsapp:{to}" if not to.startswith("whatsapp:") else to,
-            body=_reminder_text(r))
+    if not r.get("consent"):
+        raise HTTPException(422, "Patient opt-in consent is required before automated sending "
+                                 "(create the reminder with consent=true).")
+    text = _reminder_text(r)
+    if r.get("channel") == "sms":
+        sent = send_sms(r["phone"], text)
     else:
-        msg = client.messages.create(from_=sms_from, to=to, body=_reminder_text(r))
-    return {"id": rid, "sid": msg.sid, "status": msg.status}
+        sent = send_whatsapp(r["phone"], text, template_param=(r.get("mother_name") or "there"))
+    return {"id": rid, "provider": sent.get("provider"), "provider_id": sent.get("id"),
+            "status": sent.get("status") or "sent", "channel": r.get("channel", "whatsapp")}
 
 
 @app.get("/professionals")
@@ -519,22 +699,21 @@ def notify_provider(body: NotifyIn):
     CONVERSATIONS.setdefault(body.patient_phone, []).append(
         {"direction": "outbound", "channel": body.channel, "to": prof["phone_demo"],
          "text": body.message, "at": record["created_at"]})
-    sid = os.getenv("TWILIO_ACCOUNT_SID")
-    token = os.getenv("TWILIO_AUTH_TOKEN")
-    whatsapp_from = os.getenv("TWILIO_WHATSAPP_FROM")
-    sms_from = os.getenv("TWILIO_SMS_FROM")
-    if sid and token and (whatsapp_from or sms_from):
-        from twilio.rest import Client
-
-        client = Client(sid, token)
-        if body.channel == "whatsapp" and whatsapp_from:
-            msg = client.messages.create(
-                from_=whatsapp_from, to=f"whatsapp:{prof['phone_demo']}", body=body.message)
+    status_cfg = whatsapp_status()
+    if status_cfg["configured"]:
+        if body.channel == "sms" and _wa_provider() != "twilio":
+            return {"id": nid, "status": "queued_demo", "professional": prof["name"],
+                    "detail": "SMS channel requires WHATSAPP_PROVIDER=twilio; Meta is WhatsApp-only. "
+                              "Use channel=whatsapp or the wa.me link."}
+        if body.channel == "sms":
+            sent = send_sms(prof["phone_demo"], body.message)
         else:
-            msg = client.messages.create(from_=sms_from, to=prof["phone_demo"], body=body.message)
-        return {"id": nid, "status": "sent", "sid": msg.sid, "professional": prof["name"]}
+            sent = send_whatsapp(prof["phone_demo"], body.message)
+        return {"id": nid, "status": "sent", "provider": sent.get("provider"),
+                "provider_id": sent.get("id"), "professional": prof["name"]}
     return {"id": nid, "status": "queued_demo", "professional": prof["name"],
-            "detail": "Messaging not configured (set TWILIO_* env vars). Use wa.me/sms: links in the frontends."}
+            "detail": "Messaging not configured (set WHATSAPP_PROVIDER=meta|twilio + provider env vars). "
+                      "Use wa.me/sms: links in the frontends."}
 
 
 @app.post("/webhooks/inbound")
@@ -550,6 +729,50 @@ def inbound_webhook(body: InboundIn):
              "text": body.body, "at": datetime.utcnow().isoformat()}
     CONVERSATIONS.setdefault(body.from_number, []).append(entry)
     return {"status": "received", "from_number": body.from_number}
+
+
+@app.get("/webhooks/whatsapp")
+def meta_webhook_verify(request: Request):
+    """Meta WhatsApp webhook verification handshake (hub.mode/challenge)."""
+    expected = os.getenv("META_WEBHOOK_VERIFY_TOKEN", "")
+    params = request.query_params
+    if expected and params.get("hub.mode") == "subscribe" \
+            and params.get("hub.verify_token") == expected:
+        return Response(content=params.get("hub.challenge", ""), media_type="text/plain")
+    raise HTTPException(403, "webhook verification failed")
+
+
+@app.post("/webhooks/whatsapp")
+async def meta_webhook_inbound(request: Request):
+    """Meta WhatsApp inbound messages -> CONVERSATIONS (demo in-memory store).
+
+    When META_APP_SECRET is set, X-Hub-Signature-256 (HMAC-SHA256 of the raw
+    body) is verified before anything is stored."""
+    raw = await request.body()
+    app_secret = os.getenv("META_APP_SECRET", "")
+    if app_secret:
+        sig = request.headers.get("X-Hub-Signature-256", "")
+        expected = "sha256=" + hmac.new(app_secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            raise HTTPException(403, "invalid webhook signature")
+    try:
+        payload = json.loads(raw.decode("utf-8") or "{}")
+    except Exception:
+        raise HTTPException(400, "invalid JSON payload")
+    count = 0
+    for entry in payload.get("entry", []) or []:
+        for change in entry.get("changes", []) or []:
+            value = change.get("value", {}) or {}
+            for msg in value.get("messages", []) or []:
+                frm = str(msg.get("from", ""))
+                text = ((msg.get("text") or {}).get("body", "") or "")
+                if frm:
+                    CONVERSATIONS.setdefault(frm, []).append({
+                        "direction": "inbound", "channel": "whatsapp",
+                        "text": text, "at": datetime.utcnow().isoformat(),
+                    })
+                    count += 1
+    return {"status": "received", "count": count}
 
 
 @app.get("/conversations/{phone:path}")

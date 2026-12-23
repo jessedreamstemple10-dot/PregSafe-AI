@@ -240,6 +240,7 @@
           <label for="mother-name">Mother name</label><input id="mother-name" type="text" placeholder="Mother’s name">
           <label for="phone">WhatsApp / SMS phone (international, e.g. +234…)</label><input id="phone" type="tel" placeholder="+2348012345678">
           <p class="hint">Digits only are used for wa.me links.</p>
+          <label class="consent-label"><input type="checkbox" id="rem-consent"> Mother consents to automated WhatsApp reminders from this service</label>
           <label for="rem-notes">Notes</label><textarea id="rem-notes" rows="3" placeholder="Anything to include in the message…"></textarea>
         </div>
 
@@ -265,6 +266,7 @@
         <pre id="message-preview" class="preview" tabindex="0">Fill the fields above to generate a preview.</pre>
         <div class="actions wrap-actions">
           <button type="button" id="btn-whatsapp" class="btn primary">Open WhatsApp</button>
+          <button type="button" id="btn-send-service" class="btn primary" hidden>Send via WhatsApp service</button>
           <button type="button" id="btn-sms" class="btn secondary">Open SMS app</button>
           <button type="button" id="btn-copy" class="btn secondary">Copy message</button>
           <button type="button" id="btn-ics" class="btn secondary">Download calendar (.ics)</button>
