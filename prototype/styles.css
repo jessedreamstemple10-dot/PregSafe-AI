@@ -218,7 +218,7 @@ code{background:#f1f5f9;padding:1px 6px;border-radius:6px;font-size:.88em}
 .lang-chips button:hover{border-color:var(--amber)}
 .lang-chips button[aria-pressed="true"]{background:var(--amber);color:#fff;border-color:var(--amber)}
 .ai-photo-btn{flex:none;display:inline-flex;align-items:center;cursor:pointer}
-#btn-send-service[hidden]{display:none!important}
+#btn-send-service[hidden],#btn-send-sms-service[hidden]{display:none!important}
 .consent-label{display:flex;align-items:flex-start;gap:9px;font-weight:600;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:11px 13px;cursor:pointer}
 .consent-label input{margin-top:2px}
 .prob-bars{margin:10px 0 4px;display:flex;flex-direction:column;gap:5px;max-width:420px}

@@ -1971,24 +1971,26 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
     });
 
-    var svcBtn = $("btn-send-service");
-    if (svcBtn) {
-      var cfgSvc = window.PREGSAFE_CONFIG || {};
-      if (cfgSvc.backendUrl) svcBtn.hidden = false;
-      svcBtn.addEventListener("click", function () {
+    var cfgSvc = window.PREGSAFE_CONFIG || {};
+    function bindServiceSend(btnId, channel) {
+      var btn = $(btnId);
+      if (!btn) return;
+      if (cfgSvc.backendUrl) btn.hidden = false;
+      btn.addEventListener("click", function () {
         var base = String(cfgSvc.backendUrl || "").replace(/\/$/, "");
         var consentEl = $("rem-consent");
         function val(id) { var el = $(id); return el ? el.value : ""; }
         function setStatus(msg) { var el = $("rem-status"); if (el) el.textContent = msg; }
+        var label = channel === "sms" ? "SMS" : "WhatsApp";
         var payload = {
-          mother_name: val("mother-name"), phone: val("phone"), channel: "whatsapp",
+          mother_name: val("mother-name"), phone: val("phone"), channel: channel,
           visits: collectAncVisits(), vaccines: collectVaccines(),
           facility: val("facility"), hcp_name: val("hcp-name"),
           consent: consentEl ? consentEl.checked : false
         };
-        if (!payload.phone) { setStatus("Add the mother’s WhatsApp number first."); return; }
-        if (!payload.consent) { setStatus("Tick the consent box first — automated WhatsApp messages need the mother’s permission."); return; }
-        setStatus("Sending via WhatsApp service…");
+        if (!payload.phone) { setStatus("Add the mother’s " + label + " number first."); return; }
+        if (!payload.consent) { setStatus("Tick the consent box first — automated " + label + " messages need the mother’s permission."); return; }
+        setStatus("Sending via " + label + " service…");
         fetch(base + "/reminders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
           .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
           .then(function (out) {
@@ -1997,12 +1999,14 @@
           })
           .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
           .then(function (out) {
-            if (out.status >= 400) setStatus("WhatsApp service: " + ((out.json && out.json.detail) || "error") + " — use Open WhatsApp instead.");
-            else setStatus("WhatsApp reminder sent via " + (out.json.provider || "service") + " (" + (out.json.status || "sent") + ").");
+            if (out.status >= 400) setStatus(label + " service: " + ((out.json && out.json.detail) || "error") + " — use the Open " + label + " button instead.");
+            else setStatus(label + " reminder sent via " + (out.json.provider || "service") + " (" + (out.json.status || "sent") + ").");
           })
-          .catch(function (e) { setStatus("WhatsApp service unreachable (" + e.message + ") — use Open WhatsApp below."); });
+          .catch(function (e) { setStatus(label + " service unreachable (" + e.message + ") — use Open " + label + " below."); });
       });
     }
+    bindServiceSend("btn-send-service", "whatsapp");
+    bindServiceSend("btn-send-sms-service", "sms");
 
     if ("serviceWorker" in navigator && /^https?:/.test(window.location.protocol)) {
       window.addEventListener("load", function () {
