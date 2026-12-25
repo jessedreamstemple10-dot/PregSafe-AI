@@ -77,7 +77,7 @@ After pushing from the new system, GitHub Pages (~1 min) and Streamlit Cloud (~2
 | `notebook/PregSafe_AI_Colab.ipynb` | Colab training pipeline (grouped CV, tuning, safety layer, exports) |
 | `training/train_nb.py` | Stdlib Naive Bayes trainer for the served fallback model |
 | `data/drugs.json` | Shared 49-drug dataset (generated from `prototype/data.js`) |
-| `video/PregSafe_AI_Demo.mp4` + `video/make_demo_video.py` | 2:58 narrated demo v2, scenes refreshed 25 Dec 2026 (regenerable) |
+| `video/PregSafe_AI_Demo.mp4` + `video/make_hackathon_demo.py` + `video/shots/` | 3:27 narrated hackathon demo v3 — real screenshots, all features (regenerable; see `docs/MASTER_PROMPT_HACKATHON_VIDEO.md`). `video/make_demo_video.py` is the older drawn-scene renderer (v1/v2) |
 | `tools/generate_qr.py` | Regenerate QR codes after URL changes (`streamlit_app/config.py` is the URL source of truth) |
 
 ## 5. Model & data facts (do not re-derive)

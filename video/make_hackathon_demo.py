@@ -152,7 +152,7 @@ def shot_scene(filename, eyebrow, headline, crop_frac=0.35):
     d.text((48, 44), headline, font=font(36, bold=True), fill=WHITE)
     d.rectangle([0, 104, W, 110], fill=CORAL)
     shot = Image.open(path).convert("RGB")
-    tw, th = W, H - 110
+    tw, th = W, 530  # image area 110..640; caption/progress live in the strip below
     scale = max(tw / shot.width, th / shot.height)
     nw, nh = int(shot.width * scale + 0.5), int(shot.height * scale + 0.5)
     shot = shot.resize((nw, nh), Image.LANCZOS)
@@ -221,8 +221,8 @@ def scene_close():
         img.paste(qr, (x + 40, 214))
         d.text((x + 150, 462), label, font=font(21, bold=True), fill=TEAL_DARK, anchor="mm")
         d.text((x + 150, 492), url, font=font(15), fill=MUTED, anchor="mm")
-    d.text((W // 2, 592), "Zero cost today · Huawei Cloud ECS + RDS + DCS pack ready for regional rounds", font=font(22, bold=True), fill=AMBER_L, anchor="mm")
-    d.text((W // 2, 630), "Team Blazers · Federal University, Oye-Ekiti · Thank you", font=font(20, italic=True), fill=(153, 246, 228), anchor="mm")
+    d.text((W // 2, 582), "Zero cost today · Huawei Cloud ECS + RDS + DCS pack ready for regional rounds", font=font(22, bold=True), fill=AMBER_L, anchor="mm")
+    d.text((W // 2, 616), "Team Blazers · Federal University, Oye-Ekiti · Thank you", font=font(20, italic=True), fill=(153, 246, 228), anchor="mm")
     return img
 
 
@@ -381,7 +381,7 @@ def decorate(frame, t_global):
 
 def draw_progress(img, scene_idx, scene_frac, total_frac):
     d = ImageDraw.Draw(img)
-    x0, y0, x1 = 70, H - 34, W - 70
+    x0, y0, x1 = 70, H - 18, W - 70
     d.rounded_rectangle([x0, y0, x1, y0 + 8], radius=4, fill=(203, 227, 220))
     d.rounded_rectangle([x0, y0, x0 + (x1 - x0) * total_frac, y0 + 8], radius=4, fill=TEAL)
     seg_w = (x1 - x0) / len(SCENES)
@@ -393,8 +393,8 @@ def draw_caption(img, text):
     d = ImageDraw.Draw(img)
     f = font(20, italic=True)
     tw = text_w(d, text, f)
-    rounded(d, [W / 2 - tw / 2 - 22, H - 86, W / 2 + tw / 2 + 22, H - 48], 19, WHITE)
-    d.text((W / 2, H - 67), text, font=f, fill=TEAL_DARK, anchor="mm")
+    rounded(d, [W / 2 - tw / 2 - 22, 648, W / 2 + tw / 2 + 22, 686], 19, WHITE)
+    d.text((W / 2, 667), text, font=f, fill=TEAL_DARK, anchor="mm")
 
 
 def main():
