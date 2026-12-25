@@ -538,6 +538,44 @@
       language: aiState.lang || ""
     };
   }
+  // Visible slot tracker (learned from ClerkifyDx's "not asked yet" list):
+  // shows what the assistant/form already know vs what is still missing.
+  // Display only — it never sends data anywhere and never decides a category.
+  var slotCheckedDrug = "";
+  var slotCheckedWeeks = null;
+  function refreshAiSlots() {
+    var box = $("ai-slots");
+    if (!box) return;
+    var ctx = aiFormContext();
+    var conds = ctx.conditions || [];
+    var others = (ctx.currentMeds || []).concat(ctx.herbs || []);
+    var weeks = slotCheckedWeeks || ((ctx.weeks !== null && !isNaN(ctx.weeks) && ctx.weeks > 0) ? ctx.weeks
+      : (lastToolResult && lastToolResult.weeks ? lastToolResult.weeks : null));
+    var drugName = slotCheckedDrug || ctx.formDrug || aiState.lastGeneric || (lastToolResult && lastToolResult.drug) || "";
+    var slots = {
+      drug: drugName ? "Medicine ✓ " + drugName : "",
+      weeks: weeks ? "Weeks ✓ " + weeks : "",
+      others: others.length ? "Others ✓ " + others.slice(0, 2).join(", ") + (others.length > 2 ? "…" : "") : "",
+      conditions: conds.length ? "Conditions ✓ " + conds.map(function (c) { return CONDITION_LABELS[c] || c; }).slice(0, 2).join(", ") + (conds.length > 2 ? "…" : "") : ""
+    };
+    var missing = [];
+    box.querySelectorAll("[data-slot]").forEach(function (chip) {
+      var key = chip.getAttribute("data-slot");
+      var val = slots[key] || "";
+      var base = chip.textContent.replace(/\s*✓.*$/, "").replace(/ — not yet$/, "");
+      chip.textContent = val || (base + " — not yet");
+      chip.classList.toggle("ok", !!val);
+      chip.classList.toggle("missing", !val);
+      if (!val) missing.push(key);
+    });
+    var note = $("ai-slots-note");
+    if (note) {
+      var labels = { drug: "medicine", weeks: "weeks", others: "other meds/herbs", conditions: "conditions" };
+      note.textContent = missing.length
+        ? "Still needed: " + missing.map(function (k) { return labels[k]; }).join(" · ") + " (or say “none”)."
+        : "All key details in — press “Check medication”.";
+    }
+  }
   function aiDrugReply(drug, weeks, extraMeds) {
     var cat = categoryInfo(drug);
     var action = window.PREGSAFE_RULES.actions[cat.key] || window.PREGSAFE_RULES.actions.unknown;
@@ -903,6 +941,9 @@
       aiState.history.push({ role: "user", content: v || "[medicine photo]" }, { role: "assistant", content: aiStripHtml(html).slice(0, 1200) });
       while (aiState.history.length > 12) aiState.history.shift();
       aiSaveState();
+      slotCheckedDrug = (lastToolResult && lastToolResult.drug) || aiState.lastGeneric || "";
+      slotCheckedWeeks = (lastToolResult && lastToolResult.weeks) ? lastToolResult.weeks : null;
+      refreshAiSlots();
       aiAttachFeedback(botDiv, source);
       aiNextSteps(botDiv);
       speakText(html);
@@ -1036,6 +1077,7 @@
         speakText(greetingHtml);
       }
       if (open) {
+        refreshAiSlots();
         var modeEl = $("ai-mode-status");
         if (modeEl) {
           var cfgNow = window.PREGSAFE_CONFIG || {};
@@ -1061,6 +1103,21 @@
     for (var i = 0; i < chips.length; i++) {
       chips[i].addEventListener("click", function () { aiSend(this.getAttribute("data-ai-q")); });
     }
+    // Keep the slot tracker in sync with the checker form.
+    ["med-name", "weeks-num", "weeks-range"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      var onFormEdit = function () {
+        if (id === "med-name") slotCheckedDrug = "";
+        if (id !== "med-name") slotCheckedWeeks = null;
+        refreshAiSlots();
+      };
+      el.addEventListener("input", onFormEdit); el.addEventListener("change", onFormEdit);
+    });
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#check-form")) refreshAiSlots();
+    });
+    refreshAiSlots();
     // Voice controls: deep-first voice picker + speak toggle + microphone.
     var speakToggle = $("ai-speak-toggle");
     if (speakToggle) {
@@ -1900,6 +1957,26 @@
       b.addEventListener("click", function () { applyTextSize(b.getAttribute("data-textsize")); });
     });
     applyTextSize(storeGet("pregsafe_textsize", "normal") || "normal");
+
+    // Dark/light theme toggle (ClerkifyDx-style header control). The head
+    // script in index.html already applied the stored/OS preference before
+    // first paint; here we only sync the button and handle toggles.
+    var themeBtn = $("theme-toggle");
+    function syncThemeBtn() {
+      var dark = document.documentElement.dataset.theme === "dark";
+      if (themeBtn) {
+        themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+        themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+        themeBtn.textContent = dark ? "☀" : "☾";
+      }
+    }
+    if (themeBtn) themeBtn.addEventListener("click", function () {
+      var dark = document.documentElement.dataset.theme !== "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      try { localStorage.setItem("pregsafe-theme", dark ? "dark" : "light"); } catch (e) { /* ignore */ }
+      syncThemeBtn();
+    });
+    syncThemeBtn();
 
     var ob = $("offline-banner");
     function setOffline() { if (ob) ob.hidden = !!navigator.onLine; }

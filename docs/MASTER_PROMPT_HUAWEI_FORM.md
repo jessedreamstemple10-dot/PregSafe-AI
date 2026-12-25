@@ -7,11 +7,11 @@
 
 ## Team & entry facts (use exactly; invent nothing)
 - Team name: **Blazers** · Product/entry name: **PregSafe AI**
-- Team Leader: **Jesse** (final-year pharmacy student; leader)
+- Team Leader: **Jesse Ekpo** (final-year pharmacy student; leader)
 - Members (students, max 3): **Jesse · Olatunji Victoria · Pirisola Divine-Favour**
-- Instructor (1 person): **leave blank** — name not provided
-- University name: **leave blank** — not provided anywhere in the project
-- Team Leader Tel: **leave blank** — not provided
+- Instructor (1 person): **Owasanoye Adebowale** (provided 25 Dec 2026)
+- University name: **Federal University, Oye-Ekiti** (provided 25 Dec 2026)
+- Team Leader Tel: **+2349064316720** (provided 25 Dec 2026)
 - Team Leader Email: `jessedreams10@gmail.com` (from owner's Google account
   display; owner to double-check before submitting)
 - **All picture/photo spaces left blank** (team photo cell, demonstration media):
@@ -53,6 +53,6 @@
   zip listing shows all 3 files; PDF has ≥2 pages; no image parts in DOCX.
 
 ## Execution record
-Generated 22 Dec 2026. Owner must fill before submitting: university name,
-instructor name, team-leader phone, team photo, demonstration media, and
-double-check the leader email.
+Generated 22 Dec 2026; team details completed 25 Dec 2026 (university,
+instructor, leader phone). Owner must still add before submitting: team
+photo, demonstration media if desired, and double-check the leader email.

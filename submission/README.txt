@@ -7,13 +7,12 @@ Files in this zip:
 - README.txt   (this file)
 
 COMPLETE BEFORE SUBMITTING:
-1. University Name (front page, Team Information)
-2. Instructor name (1 person)
-3. Team Leader telephone number
-4. Confirm Team Leader Email: jessedreams10@gmail.com
-5. Insert team group photo (about 2 MB) in the Team Group Photo cell
-6. Insert demo photos/video attachments in Entry Demonstration if desired
+1. Confirm Team Leader Email: jessedreams10@gmail.com
+2. Insert team group photo (about 2 MB) in the Team Group Photo cell
+3. Insert demo photos/video attachments in Entry Demonstration if desired
    (left blank in this draft as requested; web links are already listed)
+Team details on the form: Federal University, Oye-Ekiti · Instructor
+Owasanoye Adebowale · Leader Jesse Ekpo, +2349064316720.
 
 Notes: Picture spaces were intentionally left blank. Huawei Cloud
 architecture in Entry Introduction §2 / Technical Solution is the

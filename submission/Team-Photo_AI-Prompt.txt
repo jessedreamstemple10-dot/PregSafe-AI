@@ -1,0 +1,54 @@
+TEAM BLAZERS — AI TEAM PHOTO PROMPT
+=====================================
+Use this ONLY in an image editor that accepts your three real reference
+photos (e.g. Gemini image editing / ChatGPT Images). Upload the three
+portraits first, in this order:
+  Photo 1 = Olatunji Victoria — woman in navy-blue dress (studio portrait), stands LEFT
+  Photo 2 = Jesse Ekpo (team leader) — man in dark suit and tie, stands CENTRE
+  Photo 3 = Pirisola Divine-Favour — woman with long braids in white striped top (outdoor selfie), stands RIGHT
+
+Then paste this prompt:
+
+"Create one photorealistic professional team group photograph using ONLY
+the three people in my uploaded reference photos. Preserve each person's
+exact facial identity, skin tone, hairstyle and features from their
+reference photo — do not beautify, slim, lighten or alter anyone's face,
+and do not swap or mix faces between people.
+
+Composition: the three of us standing shoulder-to-shoulder in a row,
+facing the camera, smiling naturally. Jesse Ekpo (the man from Photo 2)
+stands in the centre wearing his dark suit, white shirt and dark tie.
+Olatunji Victoria (Photo 1) stands on the left in her navy-blue
+dress, and Pirisola Divine-Favour (Photo 3) stands on the right in a
+smart white top, with the same braided hairstyle as in her reference.
+Waist-up framing, relaxed confident posture, hands naturally at sides
+or lightly clasped — anatomically correct hands, five fingers each.
+
+Setting: a bright modern Nigerian university innovation lab / computer
+lab, softly blurred background with students' workstations and a plain
+glass board, no readable logos or text. Soft window daylight from the
+left, gentle fill light, true-to-life skin rendering, shot on a 35mm
+lens at f/4, shallow depth of field, sharp focus on all three faces.
+
+Style: authentic documentary corporate photography for a competition
+entry form — natural colours, no studio glamour retouching, no filters,
+no cartoon/AI look. Landscape 3:2 format, high resolution, faces large
+and clearly recognisable, even spacing between the three people, heads
+at the same height, no extra people, no duplicated limbs, no merged
+hands, no background text, no watermarks."
+
+NEGATIVE PROMPT (if your tool accepts one):
+"face swap artifacts, morphed faces, identity drift, extra fingers,
+extra people, cropped heads, blurry faces, beauty filter, skin
+lightening, cartoon, illustration, CGI look, distorted hands, text,
+watermark, logo"
+
+IMPORTANT — honesty note for the competition form:
+- An AI-generated single-scene photo is NOT a real photograph of the
+  team together. If you submit an AI version, disclose it as an
+  AI-generated composite where the rules ask, or prefer the honest
+  triptych in Team-Blazers_Team-Photo.jpg (made from your real photos).
+- The competition states results will be reproduced/verified, so do
+  not present a synthetic image as a genuine camera photo.
+- Do not publish teammates' photos in a public GitHub repo without
+  their consent — upload the photo in the portal/form only.

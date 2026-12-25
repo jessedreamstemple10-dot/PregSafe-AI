@@ -197,7 +197,7 @@ code{background:#f1f5f9;padding:1px 6px;border-radius:6px;font-size:.88em}
 .ai-fab{position:fixed;right:18px;bottom:18px;z-index:80;display:inline-flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;font-weight:800;border:0;border-radius:999px;padding:13px 20px;min-height:54px;cursor:pointer;box-shadow:0 14px 30px rgba(15,118,110,.42);transition:transform .18s ease,box-shadow .18s ease;animation:fabPulse 2.6s ease-in-out infinite}
 .ai-fab:hover{transform:translateY(-2px);box-shadow:0 18px 38px rgba(15,118,110,.5)}
 @keyframes fabPulse{0%,100%{box-shadow:0 14px 30px rgba(15,118,110,.42),0 0 0 0 rgba(15,118,110,.35)}55%{box-shadow:0 14px 30px rgba(15,118,110,.42),0 0 0 9px rgba(15,118,110,0)}}
-.ai-panel{position:fixed;right:18px;bottom:84px;z-index:81;width:min(400px,93vw);height:min(580px,80vh);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);overflow:hidden;animation:panelIn .3s ease both}
+.ai-panel{position:fixed;right:18px;bottom:84px;z-index:81;width:min(400px,93vw);height:min(660px,90vh);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);overflow:hidden;animation:panelIn .3s ease both}
 .ai-panel[hidden]{display:none!important}
 .ai-head{display:flex;align-items:center;gap:11px;background:linear-gradient(120deg,var(--teal-deep),var(--teal) 60%,var(--coral-dark));color:#fff;padding:14px 16px}
 .ai-head img{border-radius:9px;background:#fff}
@@ -257,7 +257,11 @@ code{background:#f1f5f9;padding:1px 6px;border-radius:6px;font-size:.88em}
 .verified-chip{display:inline-block;background:#dcfce7;color:#166534;border-radius:999px;padding:4px 11px;font-size:.78rem;font-weight:800;margin-left:6px}
 
 /* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .header-links{display:none}
+}
 @media (max-width:900px){
+  .brand p{display:none}
   .panel{padding:18px 16px}
   #check-form{padding:18px 16px}
 }
@@ -273,15 +277,56 @@ code{background:#f1f5f9;padding:1px 6px;border-radius:6px;font-size:.88em}
   .panel{padding:16px 14px;border-radius:16px}
   .actions .btn{flex:1 1 100%}
   .wrap-actions .btn{flex:1 1 auto}
-  .ai-panel{left:0;right:0;bottom:0;width:100%;height:84vh;border-radius:22px 22px 0 0}
+  .ai-panel{left:0;right:0;bottom:0;width:100%;height:94vh;border-radius:22px 22px 0 0}
   .ai-fab{bottom:14px;right:14px}
   .badge.big{font-size:1.6rem;min-width:84px;padding:12px 16px}
   .cat-row{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* ---------- assistant slot tracker (ClerkifyDx-inspired "not asked yet" list) ---------- */
+.ai-slots{display:grid;grid-template-columns:1fr 1fr;gap:5px 6px;align-items:center;padding:7px 12px;background:#fff;border-top:1px solid var(--line)}
+.ai-slots-title{grid-column:1/-1;font-weight:800;font-size:.74rem;color:var(--teal-dark)}
+.slot-chip{font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 8px;border:1.5px solid var(--line);background:#f1f5f9;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.slot-chip.ok{background:#ecfdf5;border-color:var(--green);color:#065f46}
+.slot-chip.missing{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+.ai-slots-note{grid-column:1/-1;font-size:.72rem;color:var(--muted);line-height:1.35}
+
+/* ---------- dark theme (toggle in header; preference set before first paint) ---------- */
+:root[data-theme="dark"]{
+  --bg:#08211e; --card:#0e2f2b; --ink:#eaf6f3; --muted:#a9cbc4; --line:#20544d;
+  --teal-light:#0f3d38; --grey:#9fb3c8;
+  --shadow-sm:0 4px 16px rgba(0,0,0,.35); --shadow:0 12px 30px rgba(0,0,0,.45); --shadow-lg:0 22px 48px rgba(0,0,0,.55);
+}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .card,html[data-theme="dark"] .result-card,
+html[data-theme="dark"] .alert-box,html[data-theme="dark"] .prof-card,html[data-theme="dark"] .site-footer,
+html[data-theme="dark"] .ai-panel,html[data-theme="dark"] .ai-slots,html[data-theme="dark"] .symptom-chips,
+html[data-theme="dark"] .lang-chips,html[data-theme="dark"] .ai-chips,html[data-theme="dark"] .ai-form,
+html[data-theme="dark"] .ai-disclaimer,html[data-theme="dark"] .ai-voice-row,html[data-theme="dark"] table{background:var(--card)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,
+html[data-theme="dark"] .tabs button,html[data-theme="dark"] .btn.secondary,html[data-theme="dark"] .chips label{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .tabs button,html[data-theme="dark"] .btn.secondary{color:#99f6e4}
+html[data-theme="dark"] #check-form{background:linear-gradient(180deg,var(--card),var(--bg))}
+html[data-theme="dark"] fieldset{background:#0b2a26}
+html[data-theme="dark"] .banner,html[data-theme="dark"] .alert-box.warn,html[data-theme="dark"] .notice.warn,html[data-theme="dark"] .glance-item.warn{background:#3a2a07}
+html[data-theme="dark"] .ai-msg.bot{background:var(--card)}
+html[data-theme="dark"] #ai-voice-status,html[data-theme="dark"] #ai-mode-status{background:var(--card)!important;color:var(--muted)}
+html[data-theme="dark"] .site-footer{color:var(--muted)}
+html[data-theme="dark"] .slot-chip{background:#0b2a26;color:var(--muted)}
+html[data-theme="dark"] .slot-chip.ok{background:#064e3b;color:#a7f3d0}
+html[data-theme="dark"] .slot-chip.missing{background:#3a2a07;color:#fcd34d}
+html[data-theme="dark"] .ai-slots-title{color:var(--ink)}
+html[data-theme="dark"] .btn.ghost:hover{background:#0b2a26}
+html[data-theme="dark"] h2,html[data-theme="dark"] h3{color:#99f6e4}
+html[data-theme="dark"] .tabs{background:rgba(8,33,30,.95)}
+html[data-theme="dark"] .banner strong{color:#fcd34d}
+html[data-theme="dark"] .banner span{color:#f5d9b0}
+html[data-theme="dark"] .chip-row-label{color:#fda4af}
+html[data-theme="dark"] .ai-messages{background:linear-gradient(180deg,var(--bg),var(--card))}
+
 @media print{
   .site-header,.banner,.tabs,.site-footer,.actions,.btn,nav,.ai-fab,.ai-panel{display:none!important}
   body{background:#fff}
+  .panel,.card,.result-card,.alert-box,.prof-card,input,select,textarea,table{background:#fff!important;color:#000!important}
   .panel{border:0;padding:0;box-shadow:none}
   .panel[hidden]{display:none!important}
   .panel.active{display:block!important}

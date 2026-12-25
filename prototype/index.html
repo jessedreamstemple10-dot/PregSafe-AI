@@ -6,6 +6,7 @@
 <title>PregSafe AI — Prototype Medication Checker for Pregnancy</title>
 <meta name="description" content="Demo educational prototype. Historical FDA categories. Not medical advice.">
 <meta name="theme-color" content="#0f766e">
+<script>try{var t=(localStorage.getItem("pregsafe-theme")||"").replace(/"/g,"");if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -29,6 +30,7 @@
       <button type="button" data-textsize="normal" aria-label="Normal text size" title="Normal text">A</button>
       <button type="button" data-textsize="large" aria-label="Large text size" title="Large text">A+</button>
       <button type="button" data-textsize="xl" aria-label="Extra-large text size" title="Extra-large text">A++</button>
+      <button type="button" id="theme-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Dark / light theme">☾</button>
     </div>
     <span class="demo-badge">DEMO · Educational prototype only</span>
   </div>
@@ -429,6 +431,14 @@
     <button type="button" id="ai-close" aria-label="Close assistant">×</button>
   </div>
   <div id="ai-messages" class="ai-messages" aria-live="polite"></div>
+  <div id="ai-slots" class="ai-slots" aria-live="polite">
+    <span class="ai-slots-title">For a useful check:</span>
+    <span class="slot-chip missing" data-slot="drug">Medicine — not yet</span>
+    <span class="slot-chip missing" data-slot="weeks">Weeks pregnant — not yet</span>
+    <span class="slot-chip missing" data-slot="others">Other meds/herbs — not yet</span>
+    <span class="slot-chip missing" data-slot="conditions">Conditions — not yet</span>
+    <span class="ai-slots-note" id="ai-slots-note">Tell me the medicine and your weeks, or fill the form — I’ll track what’s still needed here.</span>
+  </div>
   <div class="ai-voice-row">
     <label for="ai-voice-select">Assistant voice</label>
     <select id="ai-voice-select" aria-label="Choose assistant voice"></select>

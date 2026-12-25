@@ -16,11 +16,11 @@ PDF_NAME = "PregSafe-AI_Blazers_Huawei-Entry-Form.pdf"
 ZIP_NAME = "PregSafe-AI_Blazers_Huawei-Entry-Form.zip"
 
 TEAM = {
-    "university": "[University name — to be filled by the team]",
+    "university": "Federal University, Oye-Ekiti",
     "team_name": "Blazers",
-    "instructor": "[Instructor name — to be filled]",
-    "students": ["Jesse (Team Leader)", "Olatunji Victoria", "Pirisola Divine-Favour"],
-    "leader_tel": "[Phone — to be filled]",
+    "instructor": "Owasanoye Adebowale",
+    "students": ["Jesse Ekpo (Team Leader)", "Olatunji Victoria", "Pirisola Divine-Favour"],
+    "leader_tel": "+2349064316720",
     "leader_email": "jessedreams10@gmail.com  (team leader: please double-check before submitting)",
 }
 
@@ -421,13 +421,12 @@ def main():
         f"- {PDF_NAME}   (print/submit PDF, same content)\n"
         "- README.txt   (this file)\n\n"
         "COMPLETE BEFORE SUBMITTING:\n"
-        "1. University Name (front page, Team Information)\n"
-        "2. Instructor name (1 person)\n"
-        "3. Team Leader telephone number\n"
-        "4. Confirm Team Leader Email: jessedreams10@gmail.com\n"
-        "5. Insert team group photo (about 2 MB) in the Team Group Photo cell\n"
-        "6. Insert demo photos/video attachments in Entry Demonstration if desired\n"
-        "   (left blank in this draft as requested; web links are already listed)\n\n"
+        "1. Confirm Team Leader Email: jessedreams10@gmail.com\n"
+        "2. Insert team group photo (about 2 MB) in the Team Group Photo cell\n"
+        "3. Insert demo photos/video attachments in Entry Demonstration if desired\n"
+        "   (left blank in this draft as requested; web links are already listed)\n"
+        "Team details on the form: Federal University, Oye-Ekiti · Instructor\n"
+        "Owasanoye Adebowale · Leader Jesse Ekpo, +2349064316720.\n\n"
         "Notes: Picture spaces were intentionally left blank. Huawei Cloud\n"
         "architecture in Entry Introduction §2 / Technical Solution is the\n"
         "production target mapped from the current $0 demo stack (see text).\n"

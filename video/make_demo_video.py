@@ -152,7 +152,7 @@ def scene1():
     y += 52
     d.rounded_rectangle([W // 2 - 320, y, W // 2 + 320, y + 14], radius=7, fill=CORAL)
     y += 44
-    d.text((W // 2, y), "Lower-risk  ·  Caution  ·  Avoid — adjusted for your pregnancy week", font=font(24, italic=True), fill=MUTED, anchor="mm")
+    d.text((W // 2, y), "Lower-risk  ·  Caution  ·  Avoid — by name, scan, voice or pack photo", font=font(24, italic=True), fill=MUTED, anchor="mm")
     y += 74
     pill = "DEMO PRESENTATION  ·  EDUCATION ONLY — NOT MEDICAL ADVICE"
     tw = text_w(d, pill, font(20, bold=True))
@@ -189,7 +189,7 @@ def scene2():
         d.text((776, sy + 2), title[3:], font=font(26, bold=True), fill=INK)
         d.text((776, sy + 36), body, font=font(21), fill=MUTED)
         sy += 92
-    d.text((70, y + 404), "Built for mothers — and the pharmacists, physicians and nurses who advise them.", font=font(24, italic=True), fill=MUTED)
+    d.text((70, y + 404), "Built for mothers — voice, pack photo & Nigerian brands included.", font=font(24, italic=True), fill=MUTED)
     return img
 
 
@@ -250,7 +250,7 @@ def scene4():
     boxes = [
         ("1 · LOOKUP", "Checked database\n49 drugs, exact/fuzzy", TEAL),
         ("2 · RULES", "Trimester · conditions\nDrug / herb / food", CORAL_DARK),
-        ("3 · ML MODEL", "Trained Naive Bayes\n(name + class patterns)", (124, 58, 237)),
+        ("3 · ML MODEL", "Linear fallback model\nNB served · LR tested", (124, 58, 237)),
         ("4 · SAFETY LAYER", "Abstain < 55%\nEscalate P(D)+P(X)>20%", RED),
     ]
     bw, bh, gap = 258, 150, 30
@@ -268,7 +268,7 @@ def scene4():
     y += bh + 36
     d.text((70, y), "Honest grouped-holdout scores (unseen drugs, Kaggle data):", font=font(24, bold=True), fill=INK)
     y += 44
-    chips = [("Accuracy", "80.1%", TEAL), ("Macro-F1", "0.755", TEAL), ("D recall", "82.6%", ORANGE), ("X recall", "63.6%", RED), ("Dangerous-as-safe", "7.4% → safety layer", CORAL_DARK)]
+    chips = [("Accuracy", "80.1%", TEAL), ("Macro-F1", "0.755", TEAL), ("D recall", "82.6%", ORANGE), ("X recall", "63.6%", RED), ("Dangerous-as-safe", "7.4% → layer", CORAL_DARK)]
     x = 70
     for label, val, col in chips:
         wbox = 218
@@ -277,14 +277,14 @@ def scene4():
         d.text((x + wbox / 2, y + 62), val, font=font(25, bold=True), fill=col, anchor="mm")
         x += wbox + 18
     y += 128
-    d.text((70, y), "Gate ≥0.92 macro-F1 is tested, not promised — until it passes, low-confidence & risky predictions abstain or escalate to a pharmacist.", font=font(22, italic=True), fill=MUTED)
+    d.text((70, y), "Gate ≥0.92 is tested, not promised — until it passes, risky predictions abstain or escalate.", font=font(22, italic=True), fill=MUTED)
     return img
 
 
 def scene5():
     img = base_bg()
     d = ImageDraw.Draw(img)
-    y = eyebrow(d, 70, 52, "Frontend 2 · Streamlit + interactions")
+    y = eyebrow(d, 70, 52, "Interactions · Assistant")
     d.text((70, y), "Herbs & foods can change the answer", font=font(40, bold=True), fill=TEAL_DARK)
     y += 62
     card(d, [70, y, 600, y + 340], accent=AMBER)
@@ -304,7 +304,7 @@ def scene5():
         "Herbs that are unsafe themselves (dong quai, pennyroyal, cohosh…).",
         "Bleeding-risk herbs + warfarin / NSAIDs are flagged together.",
         "Patients see plain language; professionals see probabilities & model source.",
-        "Unknown drug → model estimate or abstention — never a guessed “safe”.",
+        "Assistant tracks medicine, weeks & conditions still needed.",
     ], f_size=21, gap=10)
     d.text((70, y + 378), "Same logic in the website, the Streamlit app and the backend API — one product, two frontends.", font=font(23, italic=True), fill=MUTED)
     return img
@@ -397,20 +397,20 @@ def scene7():
 
 SCENES = [
     ("PregSafe AI — safer medication choices in pregnancy.",
-     "Welcome to PregSafe AI, a demo prototype that helps pregnant women and healthcare professionals check whether a medicine is lower risk, caution, or avoid in pregnancy, adjusted for gestational age. "
+     "Welcome to PregSafe AI, a demo prototype that helps pregnant women and healthcare professionals check whether a medicine is lower risk, caution, or avoid in pregnancy, by name, scan, voice or pack photo, adjusted for gestational age. "
      "This is an educational demo, not medical advice."),
     ("Guided steps, with examples for every field.",
      "PregSafe guides you in three steps. First, your weeks of pregnancy and trimester. Second, your conditions, other medicines, herbs and foods, with examples under every field so nothing is vague. "
-     "Third, the medicine itself, typed or scanned. Built for mothers, pharmacists, physicians and nurses."),
+     "Third, the medicine itself, typed, spoken, scanned or photographed, including Nigerian brands like Panadol and Coartem. Built for mothers, pharmacists, physicians and nurses."),
     ("A live check: Ibuprofen at 24 weeks.",
      "Here is the static prototype. We check Ibuprofen at twenty-four weeks, with lisinopril listed as a current medicine. PregSafe flags the late-pregnancy NSAID warning and the blood-pressure interaction, "
-     "then tells you exactly what to do next. Unknown drugs are never guessed safe."),
+     "then tells you exactly what to do next. Unknown drugs are never guessed safe. Beside the form, the assistant explains each result and tracks the medicine, your weeks and conditions still needed."),
     ("Prediction after input: lookup, rules, then the trained model.",
-     "Under the hood, a known drug uses the checked lookup first. Rules then escalate for trimester, conditions and interactions. Only unknown drugs reach the trained model, here a Naive Bayes model trained on Kaggle data, "
-     "scored honestly on unseen drugs, with an abstention safety layer. A Colab sklearn model can replace it with one file."),
+     "Under the hood, a known drug uses the checked lookup first. Rules then escalate for trimester, conditions and interactions. Only unknown drugs reach the trained linear fallback model, "
+     "scored honestly on unseen drugs with grouped cross-validation. A logistic regression candidate now beats the served Naive Bayes in cross-validation, but the acceptance gate still fails, so predictions still abstain or escalate instead of guessing."),
     ("Herb and food interactions change the answer.",
      "Herbs and foods can matter as much as the drug. St John's wort with SSRIs, grapefruit with statins, calcium with levothyroxine, and vitamin K foods with warfarin are all flagged in plain language, "
-     "with probabilities shown to professionals."),
+     "with probabilities shown to professionals. The assistant tracks what is still needed for a fuller check, and replies in English, Nigerian Pidgin, Hausa, Igbo or Yoruba."),
     ("Antenatal visits and vaccines, set by the care team.",
      "Healthcare professionals build the antenatal visit schedule and vaccine dates, including Td and Tdap on their separate timings. PregSafe formats WhatsApp, SMS or calendar reminders. "
      "It never prescribes the schedule itself."),
@@ -423,7 +423,7 @@ CAPTIONS = [
     "Guided in 3 steps — examples under every field",
     "Live check · Ibuprofen at 24 weeks + lisinopril",
     "Lookup → Rules → Trained model → Safety layer",
-    "Herb–drug & food–drug guardrails in plain language",
+    "Herb–drug guardrails · Assistant in 5 languages",
     "ANC visits & Td/Tdap reminders set by the care team",
     "Education only · Confirm with label & clinician · Scan to try",
 ]
@@ -454,7 +454,7 @@ def synthesize():
     Windows David (deeper male system voice) if edge-tts is unavailable."""
     paths = []
     for i, (headline, narration) in enumerate(SCENES):
-        out = os.path.join(WORK, f"scene{i}_v2.wav")
+        out = os.path.join(WORK, f"scene{i}_v3.wav")
         paths.append(out)
         if os.path.exists(out) and os.path.getsize(out) > 1000:
             continue

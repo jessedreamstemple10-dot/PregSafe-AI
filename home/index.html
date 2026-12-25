@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PregSafe AI — Safer choices for Nigerian mothers</title>
 <meta name="description" content="PregSafe AI helps Nigerian women check medicines in pregnancy by name, scan or voice — adjusted for pregnancy week, conditions, other medicines, herbs and foods — and stay on track for antenatal care, IPTp malaria prevention and vaccinations.">
+<meta name="theme-color" content="#0b4f4a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PregSafe AI">
+<meta property="og:title" content="PregSafe AI — Safer choices for Nigerian mothers">
+<meta property="og:description" content="Check medicines in pregnancy against a checked database first — the AI only explains the result, and unknown medicines return “Cannot assess”, never a guess.">
 <!--
   PregSafe AI public welcome page (UI/UX v14 — see docs/MASTER_PROMPT_UI_UX.md).
   Public URL: https://jessedreamstemple10-dot.github.io/PregSafe-AI/home/
@@ -205,6 +210,24 @@
   .faq summary::after{content:"+";margin-left:auto;font-size:1.4rem;color:var(--teal);flex:none}
   .faq details[open] summary::after{content:"−"}
   .faq details p{margin:0;padding:0 20px 18px;color:var(--muted)}
+
+  /* ---------- interactive safety-order demo (ClerkifyDx-inspired) ---------- */
+  .safety-demo{max-width:840px;margin:28px auto 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow)}
+  .safety-demo h3{margin:0 0 6px;color:var(--teal-dark)}
+  .sd-q{display:block;font-weight:800;color:var(--teal-dark);margin:0 0 10px}
+  .sd-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .sd-pill{border:1.5px solid var(--line);background:var(--mint);color:var(--teal-dark);font-weight:700;font-size:.9rem;padding:10px 15px;border-radius:999px;cursor:pointer;min-height:46px}
+  .sd-pill:hover{border-color:var(--teal)}
+  .sd-pill[aria-pressed="true"]{background:var(--teal);border-color:var(--teal-dark);color:#fff}
+  .sd-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .sd-steps li{background:var(--mint);border:1px solid var(--line);border-left:6px solid var(--teal);border-radius:14px;padding:12px 15px}
+  .sd-steps li b{color:var(--teal-dark)}
+  .sd-steps li.blocked{border-left-color:var(--red);background:#fef2f2}
+  .sd-verdict{margin:16px 0 0;font-weight:800;border-radius:14px;padding:13px 16px;border:1.5px solid}
+  .sd-verdict.ok{background:#ecfdf5;border-color:var(--green);color:#065f46}
+  .sd-verdict.warn{background:#fffbeb;border-color:var(--amber);color:#92400e}
+  .sd-verdict.bad{background:#fef2f2;border-color:var(--red);color:#991b1b}
+  .sd-note{color:var(--muted);font-size:.9rem;margin:12px 0 0}
 
   /* final cta + footer */
   .final-cta{margin-top:52px;background:linear-gradient(120deg,var(--teal-dark),var(--teal) 60%,var(--coral-dark));border-radius:26px;color:#fff;text-align:center;padding:42px 26px}
@@ -470,6 +493,26 @@
         </ul>
       </div>
     </div>
+
+    <div class="safety-demo reveal">
+      <h3>Watch the safety order work</h3>
+      <p class="muted" style="margin:0 0 14px">Three example questions, answered in the same fixed order every time. Tap one — the AI words always come <strong>last</strong>, after the checked facts and safety rules.</p>
+      <span class="sd-q" id="sd-question">“Can I take paracetamol?”</span>
+      <div class="sd-pills" role="group" aria-label="Example safety questions">
+        <button type="button" class="sd-pill" data-scenario="paracetamol" aria-pressed="true">Paracetamol</button>
+        <button type="button" class="sd-pill" data-scenario="ibuprofen" aria-pressed="false">Ibuprofen at 24 weeks</button>
+        <button type="button" class="sd-pill" data-scenario="unknown" aria-pressed="false">Unknown medicine</button>
+      </div>
+      <div aria-live="polite">
+        <ol class="sd-steps">
+          <li id="sd-step1"><b>1 · Checked database first:</b> <span>Paracetamol — historical Category B* (single-ingredient): lower risk in historical data. Use the lowest effective dose for the shortest time.</span></li>
+          <li id="sd-step2"><b>2 · Safety rules next:</b> <span>Avoid combination cold products without checking ingredients; too much paracetamol can injure the liver. Confirm dose and duration with a clinician or pharmacist.</span></li>
+          <li id="sd-step3"><b>3 · AI words last:</b> <span>The assistant only phrases the checked result in plain language — it cannot upgrade, soften or change the category.</span></li>
+        </ol>
+        <p class="sd-verdict ok" id="sd-verdict">Often the first choice for pain/fever in pregnancy — confirm the dose first.</p>
+      </div>
+      <p class="sd-note">Demo scenarios use the same checked data as the prototype. Historical FDA categories are educational only — not medical advice. <a href="../prototype/index.html">Try your own check →</a></p>
+    </div>
   </section>
 
   <section id="malaria" aria-labelledby="malaria-h">
@@ -483,7 +526,7 @@
       </div>
       <div class="cta-row">
         <a class="btn" href="../prototype/index.html#womens">Try the malaria &amp; IPTp tools</a>
-        <a class="btn ghost" href="../video/PregSafe_AI_Demo.mp4">Watch the 2½-min demo</a>
+        <a class="btn ghost" href="../video/PregSafe_AI_Demo.mp4">Watch the 3-min demo</a>
       </div>
     </div>
   </section>
@@ -668,6 +711,53 @@
     }, { threshold: 0.4 });
     counters.forEach(function(el){ cio.observe(el); });
   }
+
+  // ---- Interactive safety-order demo ----
+  var SD = {
+    paracetamol: {
+      q: "\u201CCan I take paracetamol?\u201D",
+      s1: "Paracetamol \u2014 historical Category B* (single-ingredient): lower risk in historical data. Use the lowest effective dose for the shortest time.",
+      s2: "Avoid combination cold products without checking ingredients; too much paracetamol can injure the liver. Confirm dose and duration with a clinician or pharmacist.",
+      s3: "The assistant only phrases the checked result in plain language \u2014 it cannot upgrade, soften or change the category.",
+      verdict: "Often the first choice for pain/fever in pregnancy \u2014 confirm the dose first.",
+      cls: "ok", blocked: false
+    },
+    ibuprofen: {
+      q: "\u201CCan I take ibuprofen? I am 24 weeks pregnant.\u201D",
+      s1: "Ibuprofen \u2014 special Category C/D: C early in pregnancy, but avoid at/after 20 weeks (NSAID effects on the fetal kidneys, amniotic fluid and ductus).",
+      s2: "Escalation rule fired: at 24 weeks, do not self-use \u2014 a specialist would need to advise first, and alternatives are often preferred.",
+      s3: "The assistant must pass this warning through unchanged. It cannot rephrase it into \u201Cprobably safe\u201D.",
+      verdict: "Do not self-use at 24 weeks \u2014 ask a clinician or pharmacist about alternatives.",
+      cls: "bad", blocked: true
+    },
+    unknown: {
+      q: "\u201CCan I take Mendexin?\u201D (made-up name, for this demo)",
+      s1: "No match in the checked database \u2014 not as a generic, and not as a Nigerian brand (e.g. Panadol, Coartem).",
+      s2: "No safety rule can run without a known medicine. Guessing \u201Csafe\u201D is blocked by design.",
+      s3: "The AI abstains: \u201CCannot assess\u201D \u2014 and asks you to check the exact pack spelling or ask a pharmacist.",
+      verdict: "Cannot assess \u2014 please verify the exact medicine name with a pharmacist.",
+      cls: "warn", blocked: true
+    }
+  };
+  var sdBtns = document.querySelectorAll(".sd-pill");
+  function sdShow(key){
+    var d = SD[key]; if (!d) return;
+    var q = document.getElementById("sd-question");
+    var v = document.getElementById("sd-verdict");
+    if (q) q.textContent = d.q;
+    [["sd-step1", d.s1], ["sd-step2", d.s2], ["sd-step3", d.s3]].forEach(function(pair){
+      var li = document.getElementById(pair[0]);
+      if (!li) return;
+      var span = li.querySelector("span");
+      if (span) span.textContent = pair[1];
+      li.classList.toggle("blocked", !!d.blocked && pair[0] !== "sd-step1");
+    });
+    if (v) { v.textContent = d.verdict; v.className = "sd-verdict " + d.cls; }
+    sdBtns.forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-scenario") === key ? "true" : "false"); });
+  }
+  sdBtns.forEach(function(b){
+    b.addEventListener("click", function(){ sdShow(b.getAttribute("data-scenario")); });
+  });
 
   // ---- Swipe-through section navigation (v15) ----
   // Swipe left / ArrowRight / trackpad swipe-right -> next section.
