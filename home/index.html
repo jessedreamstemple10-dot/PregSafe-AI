@@ -211,6 +211,19 @@
   .faq details[open] summary::after{content:"−"}
   .faq details p{margin:0;padding:0 20px 18px;color:var(--muted)}
 
+  /* ---------- prototype tab access strip ---------- */
+  .tab-access{margin:22px 0 4px}
+  .tab-access-label{font-weight:800;color:var(--teal-dark);margin:0 0 10px;font-size:.95rem}
+  .tab-access-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+  .tab-access-row::-webkit-scrollbar{display:none}
+  .tab-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);color:var(--teal-dark);text-decoration:none;font-weight:700;font-size:.92rem;padding:9px 15px 9px 10px;border-radius:999px;min-height:48px;white-space:nowrap;flex:0 0 auto;box-shadow:var(--shadow)}
+  .tab-pill:hover{border-color:var(--teal);transform:translateY(-1px)}
+  .tab-pill .tab-num{background:var(--teal);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;flex:none}
+  .tab-group-label{font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+  .tab-pill-pro{border-color:#c4b5fd;background:#f5f3ff;color:#5b21b6}
+  .tab-pill-pro:hover{border-color:#7c3aed}
+  .tab-pill-pro .tab-num{background:#7c3aed}
+
   /* ---------- interactive safety-order demo (ClerkifyDx-inspired) ---------- */
   .safety-demo{max-width:840px;margin:28px auto 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow)}
   .safety-demo h3{margin:0 0 6px;color:var(--teal-dark)}
@@ -361,6 +374,23 @@
 </div>
 
 <main class="wrap" id="main">
+
+  <nav class="tab-access" aria-label="Open the prototype tabs — patient or professional view">
+    <p class="tab-access-label">Open the prototype — jump straight to a tab:</p>
+    <p class="tab-group-label">For mothers &amp; patients</p>
+    <div class="tab-access-row">
+      <a class="tab-pill" href="../prototype/index.html#check"><span class="tab-num" aria-hidden="true">1</span>Check a medication</a>
+      <a class="tab-pill" href="../prototype/index.html#scan"><span class="tab-num" aria-hidden="true">2</span>Scan label</a>
+      <a class="tab-pill" href="../prototype/index.html#reminders"><span class="tab-num" aria-hidden="true">3</span>ANC &amp; vaccine reminders</a>
+      <a class="tab-pill" href="../prototype/index.html#findcare"><span class="tab-num" aria-hidden="true">5</span>Find care</a>
+      <a class="tab-pill" href="../prototype/index.html#womens"><span class="tab-num" aria-hidden="true">6</span>Women’s health</a>
+    </div>
+    <p class="tab-group-label">For healthcare professionals</p>
+    <div class="tab-access-row">
+      <a class="tab-pill tab-pill-pro" href="../prototype/index.html#professionals"><span class="tab-num" aria-hidden="true">4</span>Professional workspace (Tab 4)</a>
+      <a class="tab-pill tab-pill-pro" href="https://pregsafe-ai-professionals.streamlit.app"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Professional dashboard (sign-in)</a>
+    </div>
+  </nav>
 
   <section id="how" aria-labelledby="how-h">
     <div class="sec-head reveal">

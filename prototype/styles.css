@@ -26,11 +26,13 @@ body.zoom-xl{zoom:1.22}
   background:linear-gradient(120deg,var(--teal-deep),var(--teal) 60%,#0d9488);box-shadow:0 6px 20px rgba(11,79,74,.28)}
 .header-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:nowrap;width:100%}
 .brand{display:flex;gap:12px;align-items:center;min-width:0}
+.brand>div{min-width:0}
 .logo{width:48px;height:48px;flex:0 0 auto;border-radius:12px;background:#fff;padding:2px}
 .brand h1{margin:0;font-size:1.38rem;letter-spacing:.2px;line-height:1.12;white-space:nowrap}
 .brand p{margin:1px 0 0;opacity:.92;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .header-links{display:flex;gap:4px;margin-left:auto}
-.header-links a{color:#eafffa;text-decoration:none;font-weight:700;font-size:.9rem;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.header-links a{color:#eafffa;text-decoration:none;font-weight:700;font-size:.9rem;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;gap:7px}
+.header-links a svg{width:17px;height:17px;flex:none}
 .header-links a:hover{background:rgba(255,255,255,.16)}
 .demo-badge{background:#fff;color:var(--coral-dark);font-weight:800;font-size:.74rem;letter-spacing:.06em;padding:7px 11px;border-radius:999px;border:2px solid #fde68a;white-space:nowrap;flex:none}
 .text-size-toggle{display:flex;gap:4px;flex:none}
@@ -258,22 +260,26 @@ code{background:#f1f5f9;padding:1px 6px;border-radius:6px;font-size:.88em}
 
 /* ---------- responsive ---------- */
 @media (max-width:1080px){
-  .header-links{display:none}
+  .brand p{display:none}
 }
 @media (max-width:900px){
   .brand p{display:none}
+  .demo-badge{display:none}
   .panel{padding:18px 16px}
   #check-form{padding:18px 16px}
 }
 @media (max-width:640px){
-  :root{--hdr:64px}
+  :root{--hdr:112px}
   .brand p{display:none}
   .brand h1{font-size:1.18rem}
   .demo-badge{display:none}
   .text-size-toggle button{min-width:36px;padding:4px 5px;font-size:.8rem}
   .logo{width:42px;height:42px}
   .demo-badge{font-size:.66rem;padding:6px 9px}
-  .header-links{display:none}
+  .site-header{height:auto}
+  .header-inner{flex-wrap:wrap;padding:10px 0}
+  .header-links{display:flex;order:3;flex-basis:100%;margin-left:0}
+  .header-links a{flex:1;justify-content:center}
   .panel{padding:16px 14px;border-radius:16px}
   .actions .btn{flex:1 1 100%}
   .wrap-actions .btn{flex:1 1 auto}

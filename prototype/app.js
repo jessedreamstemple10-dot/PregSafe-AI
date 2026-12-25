@@ -2139,8 +2139,8 @@
     var gotoScan = $("goto-scan");
     if (gotoScan) gotoScan.addEventListener("click", function () { showTab(2); });
 
-    // Deep links from the welcome page: #check #reminders #findcare #womens
-    var hashTab = { "#check": 1, "#reminders": 3, "#findcare": 5, "#womens": 6 };
+    // Deep links from the welcome page tab strip: #check #scan #reminders #professionals #findcare #womens
+    var hashTab = { "#check": 1, "#scan": 2, "#reminders": 3, "#professionals": 4, "#findcare": 5, "#womens": 6 };
     showTab(hashTab[window.location.hash] || 1);
   }
 

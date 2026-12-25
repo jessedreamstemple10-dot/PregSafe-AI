@@ -1,8 +1,10 @@
-/* PregSafe prototype service worker (v16): offline-capable static app.
+/* PregSafe prototype service worker (v18): offline-capable static app.
    Navigations network-first (fresh HTML when online), static assets cache-first.
    Bump CACHE name when core files change materially.
-   v16: dark/light theme + assistant slot tracker (styles.css/app.js/index.html). */
-var CACHE = "pregsafe-prototype-v16";
+   v16: dark/light theme + assistant slot tracker (styles.css/app.js/index.html).
+   v17: header nav always visible (Home icon link; responsive wrap).
+   v18: deep-link hashes #scan/#professionals for home tab strip (app.js). */
+var CACHE = "pregsafe-prototype-v18";
 var CORE = [
   "./",
   "./index.html",
