@@ -56,10 +56,12 @@ Runtime 3:00–4:00. 1280×720, burned-in captions, neural narration.
    by need/language/city with reasons; one-tap WhatsApp/SMS notify.
 10. **Women's health (Tab 6 screenshot):** cycle tools + malaria/IPTp
     tools for mothers and women of childbearing age.
-11. **Professionals + model honesty (dashboard gate screenshot):**
-    verified-expert queue improves training; patient chat never labels;
-    BNF-polish curation pipeline; metrics/gate shown honestly.
-12. **Scale & close (drawn):** $0 today → Huawei Cloud ECS/RDS/DCS pack
+11. **Professionals (prototype Tab 4 screenshot):** review workspace +
+    dashboard; verified-expert queue improves training; patient chat
+    never labels; review support, not prescribing.
+12. **Model honesty (drawn):** served NB grouped-holdout metrics +
+    LR-candidate CV note; gate still FAIL → abstention stays on.
+13. **Scale & close (drawn):** $0 today → Huawei Cloud ECS/RDS/DCS pack
     ready for regional rounds (resources Jan–Mar 2027); QR codes;
     "Check before you take" + confirm-with-clinician line.
 
