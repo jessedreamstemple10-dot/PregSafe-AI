@@ -33,6 +33,7 @@ import hashlib
 import hmac
 import json
 import os
+import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -282,6 +283,49 @@ class ReminderIn(BaseModel):
 
 
 REMINDERS: dict = {}
+
+# Optional restart-proof reminder persistence (stdlib sqlite3, no new deps).
+# Set PREGSAFE_SQLITE_PATH=/data/pregsafe.db on ECS/CCE (see deploy/huawei/).
+# Unset (default) keeps pure in-memory demo behaviour. RDS PostgreSQL is the
+# production target — same JSON record shape migrates directly.
+_SQLITE_PATH = os.getenv("PREGSAFE_SQLITE_PATH", "")
+
+
+def _db_conn():
+    conn = sqlite3.connect(_SQLITE_PATH)
+    conn.execute("CREATE TABLE IF NOT EXISTS reminders (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
+    return conn
+
+
+def _db_load_reminders():
+    if not _SQLITE_PATH:
+        return
+    try:
+        conn = _db_conn()
+        for rid, data in conn.execute("SELECT id, data FROM reminders").fetchall():
+            try:
+                REMINDERS[rid] = json.loads(data)
+            except Exception:
+                pass
+        conn.close()
+    except Exception:
+        pass  # persistence is best-effort in demo; never block startup
+
+
+def _db_put_reminder(record: dict):
+    if not _SQLITE_PATH or not record.get("id"):
+        return
+    try:
+        conn = _db_conn()
+        conn.execute("INSERT OR REPLACE INTO reminders (id, data) VALUES (?, ?)",
+                     (record["id"], json.dumps(record)))
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+_db_load_reminders()
 
 # ------------------------------------------------------- professionals / two-way --
 # Demo-verified profiles (presentation only; production verifies registration
@@ -626,6 +670,7 @@ def create_reminder(body: ReminderIn):
     rid = uuid.uuid4().hex[:10]
     REMINDERS[rid] = {**body.model_dump(), "id": rid,
                       "created_at": datetime.utcnow().isoformat()}
+    _db_put_reminder(REMINDERS[rid])
     return REMINDERS[rid]
 
 

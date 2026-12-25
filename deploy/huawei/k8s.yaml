@@ -1,0 +1,69 @@
+# PregSafe backend on Huawei Cloud CCE (Kubernetes).
+# Prereqs: SWR image pushed (see README.md), secret `pregsafe-env` created:
+#   kubectl -n pregsafe create secret generic pregsafe-env \
+#     --from-literal=WHATSAPP_PROVIDER=twilio \
+#     --from-literal=TWILIO_ACCOUNT_SID=... --from-literal=TWILIO_AUTH_TOKEN=... \
+#     --from-literal=TWILIO_WHATSAPP_FROM=whatsapp:+1... \
+#     --from-literal=PREGSAFE_SQLITE_PATH=/data/pregsafe.db
+# Replace <swr-registry>/<org> with your Software Repository for Container
+# (SWR) image path printed by the Huawei console after pushing the image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pregsafe-backend
+  namespace: pregsafe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pregsafe-backend
+  template:
+    metadata:
+      labels:
+        app: pregsafe-backend
+    spec:
+      containers:
+        - name: backend
+          image: <swr-registry>/<org>/pregsafe-backend:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: pregsafe-env
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pregsafe-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pregsafe-data
+  namespace: pregsafe
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pregsafe-backend
+  namespace: pregsafe
+spec:
+  type: LoadBalancer
+  selector:
+    app: pregsafe-backend
+  ports:
+    - port: 80
+      targetPort: 8000
