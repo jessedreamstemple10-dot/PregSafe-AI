@@ -223,6 +223,7 @@
   .tab-pill-pro{border-color:#c4b5fd;background:#f5f3ff;color:#5b21b6}
   .tab-pill-pro:hover{border-color:#7c3aed}
   .tab-pill-pro .tab-num{background:#7c3aed}
+  .fact-note{font-size:.82rem;color:var(--muted);margin:10px 0 0}
 
   /* ---------- interactive safety-order demo (ClerkifyDx-inspired) ---------- */
   .safety-demo{max-width:840px;margin:28px auto 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow)}
@@ -365,12 +366,12 @@
 
 <div class="wrap stats-band reveal">
   <div class="stats-card" role="list" aria-label="Why PregSafe exists, in numbers">
-    <div class="stat" role="listitem"><b data-count="572">572</b><span>maternal deaths per 100,000 births in Nigeria</span></div>
-    <div class="stat" role="listitem"><b data-count="85" data-prefix="50–" data-suffix="%">50–85%</b><span>of pregnant women self-medicate</span></div>
-    <div class="stat" role="listitem"><b data-count="32" data-suffix="%">32%</b><span>could identify harmful drugs (Ibadan study)</span></div>
-    <div class="stat" role="listitem"><b data-count="8">8</b><span>WHO antenatal contacts — most mothers miss them</span></div>
+    <div class="stat" role="listitem"><b data-count="993">993</b><span>maternal deaths per 100,000 live births in Nigeria (WHO estimate, 2023)</span></div>
+    <div class="stat" role="listitem"><b data-count="63" data-suffix=".8%">63.8%</b><span>of pregnant women in Ibadan self-medicated as first response to ill-health</span></div>
+    <div class="stat" role="listitem"><b data-count="16" data-suffix=".8%">16.8%</b><span>took optimal IPTp-SP doses in pregnancy (NDHS 2018)</span></div>
+    <div class="stat" role="listitem"><b data-count="8">8</b><span>WHO antenatal contacts — only 25% reached 6+ visits (NDHS 2018)</span></div>
   </div>
-  <p class="stats-note">Figures as cited in programme sources; see repository documentation.</p>
+  <p class="stats-note">Sources: WHO Global Health Observatory (maternal mortality; measles coverage) · Yusuff &amp; Omarusehe (2011) · Kalu et al. (2023) and Oladosun &amp; Etim (2026), analyses of NDHS 2018.</p>
 </div>
 
 <main class="wrap" id="main">
@@ -465,12 +466,14 @@
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg></div>
         <h3>ANC, IPTp &amp; vaccine reminders</h3>
         <p>Healthcare professionals set antenatal visits, IPTp-SP malaria-prevention doses, and every maternal &amp; child vaccine date — PregSafe formats WhatsApp/SMS reminders.</p>
+        <p class="fact-note">Why reminders matter: measles first-dose coverage was only 57% in 2024 (WHO/UNICEF) — a reminder helps families not miss the next dose.</p>
         <a class="card-link" href="../prototype/index.html#reminders">Set reminders <span class="arr" aria-hidden="true">→</span></a>
       </article>
       <article class="card reveal">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></div>
         <h3>Cycle &amp; ovulation tracker</h3>
         <p>Preparing for pregnancy? Enter your last period and cycle length to see your next period, predicted ovulation and fertile window — with honest uncertainty.</p>
+        <p class="fact-note">In one Abuja study, 82.7% of women booked antenatal care in the second trimester — planning ahead matters (Ezeike et al., 2026).</p>
         <a class="card-link" href="../prototype/index.html#womens">Track my cycle <span class="arr" aria-hidden="true">→</span></a>
       </article>
       <article class="card reveal">
