@@ -1,10 +1,14 @@
-/* PregSafe prototype service worker (v18): offline-capable static app.
-   Navigations network-first (fresh HTML when online), static assets cache-first.
+/* PregSafe prototype service worker (v20): offline-capable static app.
+   Navigations network-first (fresh HTML when online), static assets cache-first,
+   except JS/CSS which are network-first (stale scripts after a deploy are a
+   real hazard: a cache-first app.js once masked the #scan deep-link update).
    Bump CACHE name when core files change materially.
    v16: dark/light theme + assistant slot tracker (styles.css/app.js/index.html).
    v17: header nav always visible (Home icon link; responsive wrap).
-   v18: deep-link hashes #scan/#professionals for home tab strip (app.js). */
-var CACHE = "pregsafe-prototype-v18";
+   v18: deep-link hashes #scan/#professionals for home tab strip (app.js).
+   v19: cache refresh (v18 install caught a stale same-second app.js copy).
+   v20: network-first for .js/.css + cache update. */
+var CACHE = "pregsafe-prototype-v20";
 var CORE = [
   "./",
   "./index.html",
@@ -48,6 +52,21 @@ self.addEventListener("fetch", function (event) {
       }).catch(function () {
         return caches.match("./index.html").then(function (hit) { return hit || caches.match("./"); });
       })
+    );
+    return;
+  }
+  // Scripts/styles: network-first so code updates land immediately;
+  // fall back to cache when offline.
+  var reqUrl = new URL(request.url);
+  if (/\.(js|css)$/.test(reqUrl.pathname)) {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        if (response.ok && reqUrl.origin === self.location.origin) {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return response;
+      }).catch(function () { return caches.match(request); })
     );
     return;
   }
